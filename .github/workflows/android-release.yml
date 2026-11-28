@@ -62,18 +62,30 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [ ! -f app/google-services.json ]; then
-            if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-              echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n ' | base64 -d > app/google-services.json
-              echo "restored_from_secret=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "::error::Missing app/google-services.json! Commit app/google-services.json or add GOOGLE_SERVICES_JSON_BASE64 in Repository Secrets so the built APK does not crash on startup."
-              exit 1
-            fi
-          else
+          mkdir -p app
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n ' | base64 -d > app/google-services.json
+            echo "restored_from_secret=true" >> "$GITHUB_OUTPUT"
+            echo "Using the latest google-services.json from repository secret."
+          elif [ -f app/google-services.json ]; then
             echo "restored_from_secret=false" >> "$GITHUB_OUTPUT"
+            echo "Using the committed app/google-services.json."
+          else
+            echo "::error::Missing Firebase configuration. Add GOOGLE_SERVICES_JSON_BASE64 or commit app/google-services.json."
+            exit 1
           fi
-
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("app/google-services.json").read_text())
+          clients = config.get("client", [])
+          package_names = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in clients]
+          oauth_types = sorted({o.get("client_type") for c in clients for o in c.get("oauth_client", [])})
+          print("Firebase package names:", package_names)
+          print("OAuth client types present:", oauth_types)
+          if "com.aistudio.sromiksathi.rmgbdk" not in package_names:
+              raise SystemExit("Firebase config does not contain the app package name.")
+          PY
       - name: Build signed Debug APK
         run: gradle :app:assembleDebug
 

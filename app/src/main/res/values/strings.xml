@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">শ্রমিক সাথী</string>
+    <string name="app_subtitle">Sromik Sathi — Garment Worker Companion</string>
+    <string name="notification_channel_name">শ্রমিক সাথী রিমাইন্ডার</string>
+    <string name="notification_channel_desc">দোকানের বাকি, ধার পরিশোধ, বেতন ও ওভারটাইম রিমাইন্ডার</string>
+    <string name="disclaimer_non_official">দাবিত্যাগ: শ্রমিক সাথী কোনো সরকারি, ন্যূনতম মজুরি বোর্ড বা বিজিএমইএ (BGMEA) অনুমোদিত বা অফিশিয়াল অ্যাপ নয়।</string>
 </resources>

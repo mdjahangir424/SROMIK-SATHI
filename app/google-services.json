@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "637551212859",
+    "project_id": "sromi-ksathi",
+    "storage_bucket": "sromi-ksathi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637551212859:android:7369bcff0b443a314a9f1e",
+        "android_client_info": {
+          "package_name": "com.aistudio.sromiksathi.rmgbdk"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-PDpX2OOYZmQjSdO6c9pQiJ9fOSxantM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

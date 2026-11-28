@@ -44,12 +44,21 @@ jobs:
             fi
           fi
 
-      - name: Restore google-services.json from secret if missing
+      - name: Restore and verify Firebase google-services.json
+        id: firebase_config
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
+          if [ ! -f app/google-services.json ]; then
+            if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+              echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n ' | base64 -d > app/google-services.json
+              echo "restored_from_secret=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Missing app/google-services.json! Commit app/google-services.json or add GOOGLE_SERVICES_JSON_BASE64 in Repository Secrets so the built APK does not crash on startup."
+              exit 1
+            fi
+          else
+            echo "restored_from_secret=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build signed Debug APK
@@ -73,6 +82,7 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::RELEASE_KEYSTORE_BASE64, STORE_PASSWORD, or KEY_PASSWORD secret not set; skipping Release APK/AAB build."
           fi
 
       - name: Decode release upload keystore
@@ -106,6 +116,10 @@ jobs:
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
-      - name: Remove temporary release keystore
+      - name: Clean up temporary secret files
         if: always()
-        run: rm -f my-upload-key.jks
+        run: |
+          rm -f my-upload-key.jks
+          if [ "${{ steps.firebase_config.outputs.restored_from_secret }}" = "true" ]; then
+            rm -f app/google-services.json
+          fi

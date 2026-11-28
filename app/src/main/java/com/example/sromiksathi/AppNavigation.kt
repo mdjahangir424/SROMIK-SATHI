@@ -1,17 +1,28 @@
 package com.example.sromiksathi
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -20,6 +31,8 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +41,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -58,6 +75,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.sromiksathi.core.datastore.AppSettings
 import com.example.sromiksathi.core.datastore.SettingsRepository
+import com.example.sromiksathi.core.firebase.FirebaseBootstrap
+import com.example.sromiksathi.core.firebase.FirebaseInitResult
 import com.example.sromiksathi.core.localization.AppLanguage
 import com.example.sromiksathi.core.localization.StringsProvider
 import com.example.sromiksathi.data.model.LoanType
@@ -111,48 +130,168 @@ private data class BottomNavTab(
 )
 
 @Composable
-fun SromikSathiAppRoot() {
+fun SromikSathiAppRoot(initialFirebaseState: FirebaseInitResult? = null) {
     val context = LocalContext.current
     val settingsRepo = remember { SettingsRepository(context.applicationContext) }
     val settings by settingsRepo.settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())
     val scope = rememberCoroutineScope()
 
-    val currentUser by Firebase.auth.authStateFlow()
-        .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    var firebaseState by remember {
+        mutableStateOf(initialFirebaseState ?: FirebaseBootstrap.ensureInitialized(context.applicationContext))
+    }
 
     SromikSathiTheme(themeMode = settings.themeMode) {
-        val user = currentUser
-        if (user == null) {
-            AuthScreen(
-                language = settings.language,
-                onToggleLanguage = {
-                    scope.launch {
-                        val next = if (settings.language == AppLanguage.BN) AppLanguage.EN else AppLanguage.BN
-                        settingsRepo.setLanguage(next)
+        when (val fbState = firebaseState) {
+            is FirebaseInitResult.ConfigurationError -> {
+                FirebaseConfigErrorScreen(
+                    error = fbState,
+                    language = settings.language,
+                    onToggleLanguage = {
+                        scope.launch {
+                            val next = if (settings.language == AppLanguage.BN) AppLanguage.EN else AppLanguage.BN
+                            settingsRepo.setLanguage(next)
+                        }
+                    },
+                    onRetry = {
+                        firebaseState = FirebaseBootstrap.ensureInitialized(context.applicationContext)
                     }
-                },
-                onAuthSuccess = { /* authStateFlow updates automatically */ }
-            )
-        } else {
-            key(user.uid) {
-                AuthenticatedAppScaffold(currentUserId = user.uid)
+                )
+            }
+
+            is FirebaseInitResult.Ready -> {
+                val firebaseAuth = remember(fbState) { Firebase.auth }
+                val currentUser by remember(firebaseAuth) { firebaseAuth.authStateFlow() }
+                    .collectAsStateWithLifecycle(initialValue = firebaseAuth.currentUser)
+
+                val user = currentUser
+                if (user == null) {
+                    AuthScreen(
+                        language = settings.language,
+                        onToggleLanguage = {
+                            scope.launch {
+                                val next = if (settings.language == AppLanguage.BN) AppLanguage.EN else AppLanguage.BN
+                                settingsRepo.setLanguage(next)
+                            }
+                        },
+                        onAuthSuccess = { /* authStateFlow updates automatically */ }
+                    )
+                } else {
+                    key(user.uid) {
+                        AuthenticatedAppScaffold(
+                            currentUserId = user.uid,
+                            databaseId = fbState.databaseId
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AuthenticatedAppScaffold(currentUserId: String) {
+private fun FirebaseConfigErrorScreen(
+    error: FirebaseInitResult.ConfigurationError,
+    language: AppLanguage,
+    onToggleLanguage: () -> Unit,
+    onRetry: () -> Unit
+) {
+    val isBn = language == AppLanguage.BN
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 520.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(
+                    onClick = onToggleLanguage,
+                    modifier = Modifier.testTag("firebase_error_language_toggle")
+                ) {
+                    Text(if (isBn) "English" else "বাংলা")
+                }
+            }
+
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.widthIn(max = 520.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = if (isBn) error.titleBn else error.titleEn,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(56.dp)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = if (isBn) error.titleBn else error.titleEn,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = if (isBn) error.messageBn else error.messageEn,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = error.diagnosticCode,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Button(
+                        onClick = onRetry,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("firebase_retry_button")
+                    ) {
+                        Text(if (isBn) "আবার চেষ্টা করুন" else "Retry")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
 
     val viewModel: MainViewModel = viewModel(
-        key = currentUserId,
+        key = "$currentUserId:$databaseId",
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY])
-                val databaseId = app.getString(R.string.firestore_database_id)
                 val db = FirebaseFirestore.getInstance(databaseId)
                 MainViewModel(
                     currentUserId = currentUserId,

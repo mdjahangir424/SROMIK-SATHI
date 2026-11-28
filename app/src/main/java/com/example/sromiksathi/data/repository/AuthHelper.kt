@@ -14,6 +14,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -45,7 +46,16 @@ object AuthHelper {
         onAuthSuccess: () -> Unit,
         onUnauthenticated: () -> Unit
     ) {
-        if (Firebase.auth.currentUser != null) {
+        if (FirebaseApp.getApps(context.applicationContext).isEmpty()) {
+            onUnauthenticated()
+            return
+        }
+        val existingUser = try {
+            Firebase.auth.currentUser
+        } catch (_: Exception) {
+            null
+        }
+        if (existingUser != null) {
             onAuthSuccess()
             return
         }
@@ -87,6 +97,10 @@ object AuthHelper {
         onAuthError: (String) -> Unit,
         onAuthCancelled: () -> Unit
     ) {
+        if (FirebaseApp.getApps(context.applicationContext).isEmpty()) {
+            onAuthError("Firebase is not initialized (missing google-services.json)")
+            return
+        }
         val clientId = resolveDefaultWebClientId(context)
         if (clientId == null) {
             onAuthError("Google Sign-In configuration missing: default_web_client_id not found")

@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -94,6 +95,7 @@ import com.example.sromiksathi.ui.hisab.LoansScreen
 import com.example.sromiksathi.ui.hisab.OvertimeScreen
 import com.example.sromiksathi.ui.hisab.SalaryCalculatorScreen
 import com.example.sromiksathi.ui.hisab.ShopCreditScreen
+import com.example.sromiksathi.ui.profile.AppLockGateScreen
 import com.example.sromiksathi.ui.profile.ProfileScreen
 import com.example.sromiksathi.ui.reports.ReportsScreen
 import com.example.sromiksathi.ui.viewmodel.MainDataBundle
@@ -324,6 +326,17 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
     }
 
     var otPrefillDate by remember { mutableStateOf<String?>(null) }
+    var sessionUnlocked by remember(currentUserId) { mutableStateOf(false) }
+
+    if (settings.appLockPinHash.isNotBlank() && !sessionUnlocked) {
+        AppLockGateScreen(
+            storedPinHash = settings.appLockPinHash,
+            language = settings.language,
+            onUnlocked = { sessionUnlocked = true },
+            onSignOut = { AuthHelper.signOut(credentialManager, scope) }
+        )
+        return
+    }
 
     val bottomTabs = listOf(
         BottomNavTab(Routes.HOME, strings.navHome, Icons.Filled.Home, Icons.Outlined.Home, "nav_home"),
@@ -340,7 +353,10 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(windowInsets = WindowInsets.navigationBars) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    windowInsets = WindowInsets.navigationBars
+                ) {
                     bottomTabs.forEach { tab ->
                         val selected = currentRoute == tab.route
                         NavigationBarItem(
@@ -352,6 +368,13 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                     restoreState = true
                                 }
                             },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
                             icon = {
                                 Icon(
                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -491,6 +514,22 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onUpdateReminders = { d, s, sh, l, lock ->
                                     viewModel.updateReminderSettings(d, s, sh, l, lock)
                                 },
+                                onSetAppLockPin = { pin ->
+                                    sessionUnlocked = true
+                                    viewModel.setAppLockPin(pin)
+                                },
+                                onOpenOvertime = {
+                                    otPrefillDate = null
+                                    navController.navigate(Routes.OVERTIME)
+                                },
+                                onOpenBackupExport = {
+                                    navController.navigate(Routes.REPORTS) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                onShowMessage = { viewModel.postMessage(it) },
                                 onSignOut = { AuthHelper.signOut(credentialManager, scope) },
                                 onDeleteAccount = {
                                     viewModel.deleteAccount {

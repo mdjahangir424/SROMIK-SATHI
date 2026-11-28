@@ -3,6 +3,9 @@ package com.example.sromiksathi.ui.profile
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,31 +15,39 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Policy
-import androidx.compose.material.icons.filled.WorkHistory
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,11 +57,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.sromiksathi.core.datastore.AppSettings
 import com.example.sromiksathi.core.localization.AppLanguage
 import com.example.sromiksathi.core.localization.AppStrings
@@ -71,15 +87,24 @@ fun ProfileScreen(
     onSetLanguage: (AppLanguage) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onUpdateReminders: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
+    onSetAppLockPin: (String) -> Unit,
+    onOpenOvertime: () -> Unit,
+    onOpenBackupExport: () -> Unit,
+    onShowMessage: (String) -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit
 ) {
     val context = LocalContext.current
     val language = settings.language
+    val isBn = language == AppLanguage.BN
     val p = profile ?: WorkerProfile()
 
+    var showSalaryInfo by remember { mutableStateOf(false) }
     var showProfileEditor by remember { mutableStateOf(false) }
     var showWageStructures by remember { mutableStateOf(false) }
+    var showAppLockDialog by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
+    var showFeedbackDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -92,233 +117,600 @@ fun ProfileScreen(
                 context = context,
                 notificationId = 2001,
                 title = strings.appName,
-                body = if (language == AppLanguage.BN) "রিমাইন্ডার নোটিফিকেশন চালু হয়েছে।" else "Reminder notifications enabled."
+                body = if (isBn) "রিমাইন্ডার নোটিফিকেশন চালু হয়েছে।" else "Reminder notifications enabled."
             )
+            onShowMessage(if (isBn) "টেস্ট নোটিফিকেশন পাঠানো হয়েছে।" else "Test notification sent.")
+        } else {
+            onShowMessage(if (isBn) "নোটিফিকেশন অনুমতি প্রয়োজন।" else "Notification permission is required.")
         }
     }
+
+    val cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 640.dp),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Top Page Title
             item {
                 Text(
                     text = strings.profileTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
 
-            // Worker Identity & Salary Card
+            // 1. Worker Identity & Salary Card
             item {
                 Card(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Person, contentDescription = "Profile", tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { showProfileEditor = true }
+                                .padding(vertical = 2.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = computeInitials(p.fullName),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = p.fullName.ifBlank { if (language == AppLanguage.BN) "নাম যোগ করুন" else "Add Name" },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    text = p.fullName.ifBlank { if (isBn) "নাম যোগ করুন" else "Add Your Name" },
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                val role = p.designation.ifBlank { if (isBn) "গার্মেন্টস কর্মী" else "RMG Worker" }
+                                val factory = p.factoryName.ifBlank { if (isBn) "কারখানা যুক্ত করুন" else "Add Factory" }
                                 Text(
-                                    text = "${p.designation.ifBlank { "RMG Worker" }} • ${p.factoryName.ifBlank { "-" }}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = "$role • $factory",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                        }
-                        Text(
-                            text = "গ্রেড: ${p.salaryGrade} | মূল বেতন: ${Formatters.formatTaka(p.basicSalary, language)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            Button(
+                            IconButton(
                                 onClick = { showProfileEditor = true },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("edit_profile_btn")
+                                modifier = Modifier.testTag("edit_profile_btn")
                             ) {
-                                Text(strings.editProfile)
-                            }
-                            OutlinedButton(
-                                onClick = { showWageStructures = true },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("view_wage_structures_btn")
-                            ) {
-                                Icon(Icons.Default.WorkHistory, contentDescription = strings.wageStructureTitle)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Language & Theme Settings
-            item {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(strings.languageSetting, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AppLanguage.entries.forEach { lang ->
-                                FilterChip(
-                                    selected = settings.language == lang,
-                                    onClick = { onSetLanguage(lang) },
-                                    label = { Text(lang.displayName) }
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = strings.editProfile,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        HorizontalDivider()
-                        Text(strings.themeSetting, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ThemeMode.entries.forEach { mode ->
-                                FilterChip(
-                                    selected = settings.themeMode == mode,
-                                    onClick = { onSetThemeMode(mode) },
-                                    label = { Text(mode.name) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
 
-            // Reminders & Lock-screen Privacy
-            item {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.NotificationsActive, contentDescription = strings.remindersTitle, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                            Text(strings.remindersTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        }
-                        ToggleRow(
-                            label = if (language == AppLanguage.BN) "দৈনিক ওভারটাইম রিমাইন্ডার" else "Daily OT Entry Reminder",
-                            checked = settings.dailyOtReminderEnabled,
-                            onCheckedChange = {
-                                onUpdateReminders(it, settings.salaryReminderEnabled, settings.shopDueReminderEnabled, settings.loanDueReminderEnabled, settings.showAmountsOnLockScreen)
-                            }
-                        )
-                        ToggleRow(
-                            label = if (language == AppLanguage.BN) "মাসিক বেতন রিমাইন্ডার" else "Monthly Salary Reminder",
-                            checked = settings.salaryReminderEnabled,
-                            onCheckedChange = {
-                                onUpdateReminders(settings.dailyOtReminderEnabled, it, settings.shopDueReminderEnabled, settings.loanDueReminderEnabled, settings.showAmountsOnLockScreen)
-                            }
-                        )
-                        ToggleRow(
-                            label = if (language == AppLanguage.BN) "দোকানের বাকি ও ধার রিমাইন্ডার" else "Shop & Loan Due Reminders",
-                            checked = settings.shopDueReminderEnabled,
-                            onCheckedChange = {
-                                onUpdateReminders(settings.dailyOtReminderEnabled, settings.salaryReminderEnabled, it, it, settings.showAmountsOnLockScreen)
-                            }
-                        )
-                        ToggleRow(
-                            label = if (language == AppLanguage.BN) "লক স্ক্রিনে টাকার অঙ্ক দেখান (সতর্কতা)" else "Show amounts on lock screen",
-                            checked = settings.showAmountsOnLockScreen,
-                            onCheckedChange = {
-                                onUpdateReminders(settings.dailyOtReminderEnabled, settings.salaryReminderEnabled, settings.shopDueReminderEnabled, settings.loanDueReminderEnabled, it)
-                            }
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderScheduler.hasNotificationPermission(context)) {
-                                    notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    ReminderScheduler.showNotificationNow(
-                                        context = context,
-                                        notificationId = 2002,
-                                        title = strings.appName,
-                                        body = if (settings.showAmountsOnLockScreen) {
-                                            "দোকানের বাকি ও ওভারটাইম হিসাব আপডেট করুন।"
-                                        } else {
-                                            "আপনার একটি হিসাব রিমাইন্ডার রয়েছে।"
-                                        }
-                                    )
-                                }
-                            },
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(if (language == AppLanguage.BN) "টেস্ট নোটিফিকেশন পাঠান" else "Send Test Reminder")
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                    Text(
+                                        text = if (isBn) "গ্রেড" else "Grade",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = localizeSalaryGrade(p.salaryGrade, language),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                    Text(
+                                        text = if (isBn) "মূল বেতন" else "Basic Salary",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = Formatters.formatTaka(p.basicSalary, language),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Button(
+                                onClick = { showSalaryInfo = true },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("salary_info_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CreditCard,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (isBn) "বেতন তথ্য" else "Salary Info",
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onOpenOvertime,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.primary
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("profile_overtime_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Schedule,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (isBn) "ওভারটাইম" else "Overtime",
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // Legal, Privacy, Sign Out & Delete Account
+            // 2. Preferences Card (Language & Theme)
             item {
                 Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Policy, contentDescription = "Legal", tint = MaterialTheme.colorScheme.secondary)
-                            Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                            Text(
-                                text = if (language == AppLanguage.BN) "নিরাপত্তা ও নীতিমালা" else "Privacy & Play Store Compliance",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SectionLabel(if (isBn) "পছন্দ" else "Preferences")
+
+                        Text(
+                            text = if (isBn) "ভাষা" else "Language",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        SegmentedSelector(
+                            options = AppLanguage.entries,
+                            selected = settings.language,
+                            labelProvider = { it.displayName },
+                            tagPrefix = "lang_pill",
+                            onSelect = onSetLanguage
+                        )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = if (isBn) "থিম" else "Theme",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        SegmentedSelector(
+                            options = ThemeMode.entries,
+                            selected = settings.themeMode,
+                            labelProvider = { mode ->
+                                if (isBn) {
+                                    when (mode) {
+                                        ThemeMode.SYSTEM -> "সিস্টেম"
+                                        ThemeMode.LIGHT -> "লাইট"
+                                        ThemeMode.DARK -> "ডার্ক"
+                                    }
+                                } else {
+                                    when (mode) {
+                                        ThemeMode.SYSTEM -> "System"
+                                        ThemeMode.LIGHT -> "Light"
+                                        ThemeMode.DARK -> "Dark"
+                                    }
+                                }
+                            },
+                            tagPrefix = "theme_pill",
+                            onSelect = onSetThemeMode
+                        )
+                    }
+                }
+            }
+
+            // 3. Reminders & Notifications Card
+            item {
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        SectionLabel(strings.remindersTitle)
+
+                        SettingsSwitchRow(
+                            title = if (isBn) "দৈনিক ওভারটাইম রিমাইন্ডার" else "Daily Overtime Reminder",
+                            subtitle = if (isBn) "প্রতিদিন রাত ৮:০০টায় মনে করিয়ে দেবে" else "Reminds daily at 8:00 PM",
+                            checked = settings.dailyOtReminderEnabled,
+                            tag = "switch_daily_ot",
+                            onCheckedChange = {
+                                onUpdateReminders(
+                                    it,
+                                    settings.salaryReminderEnabled,
+                                    settings.shopDueReminderEnabled,
+                                    settings.loanDueReminderEnabled,
+                                    settings.showAmountsOnLockScreen
+                                )
+                            }
+                        )
+
+                        SettingsSwitchRow(
+                            title = if (isBn) "মাসিক বেতন রিমাইন্ডার" else "Monthly Salary Reminder",
+                            subtitle = if (isBn) "প্রতি মাসের ১ তারিখে জানাবে" else "Notifies on the 1st of every month",
+                            checked = settings.salaryReminderEnabled,
+                            tag = "switch_salary_reminder",
+                            onCheckedChange = {
+                                onUpdateReminders(
+                                    settings.dailyOtReminderEnabled,
+                                    it,
+                                    settings.shopDueReminderEnabled,
+                                    settings.loanDueReminderEnabled,
+                                    settings.showAmountsOnLockScreen
+                                )
+                            }
+                        )
+
+                        SettingsSwitchRow(
+                            title = if (isBn) "দোকানের বাকি ও ধার রিমাইন্ডার" else "Shop & Loan Due Reminders",
+                            subtitle = if (isBn) "বকেয়া থাকলে সপ্তাহে একবার জানাবে" else "Reminds weekly if dues remain",
+                            checked = settings.shopDueReminderEnabled,
+                            tag = "switch_due_reminder",
+                            onCheckedChange = {
+                                onUpdateReminders(
+                                    settings.dailyOtReminderEnabled,
+                                    settings.salaryReminderEnabled,
+                                    it,
+                                    it,
+                                    settings.showAmountsOnLockScreen
+                                )
+                            }
+                        )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !ReminderScheduler.hasNotificationPermission(context)
+                                    ) {
+                                        notifPermLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        ReminderScheduler.showNotificationNow(
+                                            context = context,
+                                            notificationId = 2002,
+                                            title = strings.appName,
+                                            body = if (settings.showAmountsOnLockScreen) {
+                                                if (isBn) "দোকানের বাকি ও ওভারটাইম হিসাব আপডেট করুন।" else "Update your shop credit & overtime ledger."
+                                            } else {
+                                                if (isBn) "আপনার একটি হিসাব রিমাইন্ডার রয়েছে।" else "You have an accounting reminder."
+                                            }
+                                        )
+                                        onShowMessage(if (isBn) "টেস্ট নোটিফিকেশন পাঠানো হয়েছে।" else "Test notification sent.")
+                                    }
+                                }
+                                .padding(vertical = 12.dp, horizontal = 4.dp)
+                                .testTag("test_notification_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Notifications,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
                             )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(onClick = { showPrivacyDialog = true }, modifier = Modifier.weight(1f)) {
-                                Text(strings.privacyPolicy, maxLines = 1)
-                            }
-                            OutlinedButton(onClick = { showTermsDialog = true }, modifier = Modifier.weight(1f)) {
-                                Text(strings.termsConditions, maxLines = 1)
-                            }
-                        }
-                        HorizontalDivider()
-                        OutlinedButton(
-                            onClick = onSignOut,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("sign_out_btn")
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = strings.signOut)
-                            Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                            Text(strings.signOut)
-                        }
-                        Button(
-                            onClick = { showDeleteConfirm = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("delete_account_btn")
-                        ) {
-                            Icon(Icons.Default.DeleteForever, contentDescription = strings.deleteAccount)
-                            Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                            Text(strings.deleteAccount)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = if (isBn) "টেস্ট নোটিফিকেশন পাঠান" else "Send Test Notification",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+            // 4. Privacy & Security Card
+            item {
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SectionLabel(if (isBn) "গোপনীয়তা ও নিরাপত্তা" else "Privacy & Security")
+
+                        SettingsSwitchRow(
+                            title = if (isBn) "লক স্ক্রিনে টাকার অঙ্ক দেখান" else "Show Amounts on Lock Screen",
+                            subtitle = if (isBn) "বন্ধ থাকলে অঙ্ক লুকানো থাকবে" else "When off, financial amounts stay hidden",
+                            checked = settings.showAmountsOnLockScreen,
+                            tag = "switch_lock_screen_amounts",
+                            onCheckedChange = {
+                                onUpdateReminders(
+                                    settings.dailyOtReminderEnabled,
+                                    settings.salaryReminderEnabled,
+                                    settings.shopDueReminderEnabled,
+                                    settings.loanDueReminderEnabled,
+                                    it
+                                )
+                            }
+                        )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                        val pinEnabled = settings.appLockPinHash.isNotBlank()
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.Lock,
+                            title = if (isBn) "অ্যাপ লক" else "App Lock",
+                            subtitle = if (pinEnabled) {
+                                if (isBn) "পিন সুরক্ষা চালু আছে • পরিবর্তন করুন" else "PIN protection enabled • Manage"
+                            } else {
+                                if (isBn) "পিন দিয়ে সুরক্ষিত করুন" else "Protect with a 4-digit PIN"
+                            },
+                            tag = "row_app_lock",
+                            onClick = { showAppLockDialog = true }
+                        )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.Download,
+                            title = if (isBn) "ব্যাকআপ ও এক্সপোর্ট" else "Backup & Export",
+                            subtitle = if (isBn) "PDF বা JSON ফাইলে সংরক্ষণ করুন" else "Save as PDF or JSON file",
+                            tag = "row_backup_export",
+                            onClick = onOpenBackupExport
+                        )
+                    }
+                }
+            }
+
+            // 5. Help Card
+            item {
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SectionLabel(if (isBn) "সাহায্য" else "Help")
+
+                        SettingsNavigationRow(
+                            icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                            title = if (isBn) "সাহায্য ও যোগাযোগ" else "Help & Contact",
+                            subtitle = null,
+                            tag = "row_help_contact",
+                            onClick = { showHelpDialog = true }
+                        )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.StarOutline,
+                            title = if (isBn) "অ্যাপ রেটিং দিন" else "Rate App",
+                            subtitle = null,
+                            tag = "row_rate_app",
+                            onClick = {
+                                if (!launchPlayStoreRating(context)) {
+                                    onShowMessage(if (isBn) "প্লে স্টোর পাওয়া যায়নি।" else "Play Store not available.")
+                                }
+                            }
+                        )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.ChatBubbleOutline,
+                            title = if (isBn) "মতামত জানান" else "Send Feedback",
+                            subtitle = null,
+                            tag = "row_send_feedback",
+                            onClick = { showFeedbackDialog = true }
+                        )
+                    }
+                }
+            }
+
+            // 6. Sign Out, Links, Version, Delete Account
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onSignOut,
+                        shape = RoundedCornerShape(16.dp),
+                        border = cardBorder,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("sign_out_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = strings.signOut,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = strings.signOut,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { showPrivacyDialog = true }
+                                .padding(horizontal = 8.dp)
+                                .testTag("privacy_policy_link")
+                        ) {
+                            Text(
+                                text = strings.privacyPolicy,
+                                style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            text = " • ",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { showTermsDialog = true }
+                                .padding(horizontal = 8.dp)
+                                .testTag("terms_link")
+                        ) {
+                            Text(
+                                text = strings.termsConditions,
+                                style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    val versionText = if (isBn) {
+                        "সংস্করণ ${Formatters.toBanglaDigits(BuildConfig.VERSION_NAME)}"
+                    } else {
+                        "Version ${BuildConfig.VERSION_NAME}"
+                    }
+                    Text(
+                        text = versionText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    TextButton(
+                        onClick = { showDeleteConfirm = true },
+                        modifier = Modifier.testTag("delete_account_btn")
+                    ) {
+                        Text(
+                            text = strings.deleteAccount,
+                            style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline),
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(12.dp)) }
         }
+    }
+
+    if (showSalaryInfo) {
+        SalaryInfoDialog(
+            profile = p,
+            language = language,
+            strings = strings,
+            onDismiss = { showSalaryInfo = false },
+            onEditProfile = { showProfileEditor = true },
+            onViewWageStructures = { showWageStructures = true }
+        )
     }
 
     if (showProfileEditor) {
@@ -341,6 +733,33 @@ fun ProfileScreen(
         )
     }
 
+    if (showAppLockDialog) {
+        AppLockPinDialog(
+            hasExistingPin = settings.appLockPinHash.isNotBlank(),
+            storedPinHash = settings.appLockPinHash,
+            language = language,
+            onDismiss = { showAppLockDialog = false },
+            onSavePin = onSetAppLockPin
+        )
+    }
+
+    if (showHelpDialog) {
+        HelpSupportDialog(
+            context = context,
+            language = language,
+            onDismiss = { showHelpDialog = false }
+        )
+    }
+
+    if (showFeedbackDialog) {
+        FeedbackDialog(
+            context = context,
+            language = language,
+            onDismiss = { showFeedbackDialog = false },
+            onSentMessage = onShowMessage
+        )
+    }
+
     if (showPrivacyDialog) {
         AlertDialog(
             onDismissRequest = { showPrivacyDialog = false },
@@ -350,7 +769,7 @@ fun ProfileScreen(
                     "শ্রমিক সাথী আপনার বেতন, ওভারটাইম, হাজিরা, দোকানের বাকি ও ধার-দেনার তথ্য শুধুমাত্র আপনার ব্যক্তিগত গুগল অ্যাকাউন্টের অধীনে নিরাপদ ফায়ারবেস ডেটাবেসে সংরক্ষণ করে। কোনো ব্যবহারকারীর আর্থিক তথ্য অন্য কোনো ব্যবহারকারীর সাথে শেয়ার করা হয় না। আপনি যেকোনো সময় সম্পূর্ণ ডেটা ব্যাকআপ নিতে বা অ্যাকাউন্ট মুছে ফেলতে পারেন।"
                 )
             },
-            confirmButton = { TextButton(onClick = { showPrivacyDialog = false }) { Text("ঠিক আছে") } }
+            confirmButton = { TextButton(onClick = { showPrivacyDialog = false }) { Text(if (isBn) "ঠিক আছে" else "OK") } }
         )
     }
 
@@ -363,7 +782,7 @@ fun ProfileScreen(
                     "এই অ্যাপটি বাংলাদেশ সরকার, ন্যূনতম মজুরি বোর্ড বা বিজিএমইএ-এর সাথে সরকারিভাবে যুক্ত নয়। ২০২৬ সালের ঘোষিত মজুরি কাঠামো সরকারি গেজেট প্রকাশ না হওয়া পর্যন্ত ঘোষিত/যাচাইয়ের অপেক্ষায় হিসেবে দেখানো হয়েছে। সব হিসাব আপনার প্রদত্ত স্যালারি স্লিপ অনুযায়ী গণনা করা হয়।"
                 )
             },
-            confirmButton = { TextButton(onClick = { showTermsDialog = false }) { Text("ঠিক আছে") } }
+            confirmButton = { TextButton(onClick = { showTermsDialog = false }) { Text(if (isBn) "ঠিক আছে" else "OK") } }
         )
     }
 
@@ -383,164 +802,169 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun <T> SegmentedSelector(
+    options: List<T>,
+    selected: T,
+    labelProvider: (T) -> String,
+    tagPrefix: String,
+    onSelect: (T) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            options.forEachIndexed { idx, item ->
+                val isSelected = item == selected
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onSelect(item) }
+                        .testTag("${tagPrefix}_$idx")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = labelProvider(item),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun ProfileEditorDialog(
-    initial: WorkerProfile,
-    strings: AppStrings,
-    onDismiss: () -> Unit,
-    onSave: (WorkerProfile) -> Unit
+private fun SettingsSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    tag: String,
+    onCheckedChange: (Boolean) -> Unit
 ) {
-    var fullName by remember { mutableStateOf(initial.fullName) }
-    var phone by remember { mutableStateOf(initial.phoneNumber) }
-    var factoryName by remember { mutableStateOf(initial.factoryName) }
-    var factoryLoc by remember { mutableStateOf(initial.factoryLocation) }
-    var designation by remember { mutableStateOf(initial.designation) }
-    var empId by remember { mutableStateOf(initial.employeeId) }
-    var joiningDate by remember { mutableStateOf(initial.joiningDate) }
-    var grade by remember { mutableStateOf(initial.salaryGrade) }
-    var basic by remember { mutableStateOf(Formatters.formatEditableDecimal(initial.basicSalary)) }
-    var houseRent by remember { mutableStateOf(Formatters.formatEditableDecimal(initial.houseRentAllowance)) }
-    var medical by remember { mutableStateOf(Formatters.formatEditableDecimal(initial.medicalAllowance)) }
-    var conveyance by remember { mutableStateOf(Formatters.formatEditableDecimal(initial.conveyanceAllowance)) }
-    var food by remember { mutableStateOf(Formatters.formatEditableDecimal(initial.foodAllowance)) }
-    var dearness by remember { mutableStateOf(Formatters.formatEditableDecimal(initial.dearnessAllowance)) }
-    var other by remember { mutableStateOf(Formatters.formatEditableDecimal(initial.otherAllowance)) }
-    var validationError by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.editProfile) },
-        text = {
-            LazyColumn(
-                modifier = Modifier.height(380.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (validationError.isNotBlank()) {
-                    item {
-                        Text(
-                            text = validationError,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-                item { OutlinedTextField(value = fullName, onValueChange = { fullName = it; validationError = "" }, label = { Text("পূর্ণ নাম*") }, singleLine = true) }
-                item { OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("মোবাইল নম্বর") }, singleLine = true) }
-                item { OutlinedTextField(value = factoryName, onValueChange = { factoryName = it }, label = { Text("কারখানার নাম (ঐচ্ছিক)") }, singleLine = true) }
-                item { OutlinedTextField(value = factoryLoc, onValueChange = { factoryLoc = it }, label = { Text("কারখানার অবস্থান") }, singleLine = true) }
-                item { OutlinedTextField(value = designation, onValueChange = { designation = it }, label = { Text("পদবি (যেমন: অপারেটর)") }, singleLine = true) }
-                item { OutlinedTextField(value = empId, onValueChange = { empId = it }, label = { Text("আইডি নম্বর (ঐচ্ছিক)") }, singleLine = true) }
-                item { OutlinedTextField(value = joiningDate, onValueChange = { joiningDate = it; validationError = "" }, label = { Text("যোগদানের তারিখ (DD-MM-YYYY)") }, singleLine = true) }
-                item { OutlinedTextField(value = grade, onValueChange = { grade = it }, label = { Text("বেতন গ্রেড (Grade 1-4 / Custom)") }, singleLine = true) }
-                item { OutlinedTextField(value = basic, onValueChange = { basic = it; validationError = "" }, label = { Text("মূল বেতন (Basic ৳)*") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true) }
-                item { OutlinedTextField(value = houseRent, onValueChange = { houseRent = it }, label = { Text("বাড়ি ভাড়া ভাতা (৳)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true) }
-                item { OutlinedTextField(value = medical, onValueChange = { medical = it }, label = { Text("চিকিৎসা ভাতা (৳)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true) }
-                item { OutlinedTextField(value = conveyance, onValueChange = { conveyance = it }, label = { Text("যাতায়াত ভাতা (৳)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true) }
-                item { OutlinedTextField(value = food, onValueChange = { food = it }, label = { Text("খাদ্য ভাতা (৳)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true) }
-                item { OutlinedTextField(value = dearness, onValueChange = { dearness = it }, label = { Text("মহার্ঘ / অন্তর্বর্তী ভাতা (৳)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true) }
-                item { OutlinedTextField(value = other, onValueChange = { other = it }, label = { Text("অন্যান্য ভাতা (৳)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true) }
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                val trimmedName = fullName.trim()
-                val trimmedJoin = joiningDate.trim()
-                val parsedBasic = basic.toDoubleOrNull()
-                when {
-                    trimmedName.isBlank() -> {
-                        validationError = "অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন।"
-                    }
-                    trimmedJoin.isNotBlank() && !Formatters.isValidDdMmYyyy(trimmedJoin) -> {
-                        validationError = "যোগদানের তারিখ DD-MM-YYYY ফরম্যাটে দিন।"
-                    }
-                    parsedBasic == null || parsedBasic < 0.0 -> {
-                        validationError = "সঠিক মূল বেতন (৳) লিখুন।"
-                    }
-                    else -> {
-                        onSave(
-                            initial.copy(
-                                fullName = trimmedName,
-                                phoneNumber = phone.trim(),
-                                factoryName = factoryName.trim(),
-                                factoryLocation = factoryLoc.trim(),
-                                designation = designation.trim(),
-                                employeeId = empId.trim(),
-                                joiningDate = trimmedJoin,
-                                salaryGrade = grade.trim(),
-                                basicSalary = parsedBasic,
-                                houseRentAllowance = (houseRent.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0),
-                                medicalAllowance = (medical.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0),
-                                conveyanceAllowance = (conveyance.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0),
-                                foodAllowance = (food.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0),
-                                dearnessAllowance = (dearness.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0),
-                                otherAllowance = (other.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
-                            )
-                        )
-                    }
-                }
-            }) { Text(strings.save) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancel) } }
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary
+            ),
+            modifier = Modifier.testTag(tag)
+        )
+    }
 }
 
 @Composable
-private fun WageStructuresDialog(
-    structures: List<WageStructureSpec>,
-    language: AppLanguage,
-    onDismiss: () -> Unit
+private fun SettingsNavigationRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    tag: String,
+    onClick: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (language == AppLanguage.BN) "মজুরি কাঠামো (২০২৬ ও ২০২৩)" else "RMG Wage Structures") },
-        text = {
-            LazyColumn(
-                modifier = Modifier.height(360.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(structures.size) { idx ->
-                    val s = structures[idx]
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "${s.yearLabel} • কার্যকর: ${s.effectiveDate}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (language == AppLanguage.BN) s.statusLabelBn else s.statusLabelEn,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                            s.grades.forEach { g ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(if (language == AppLanguage.BN) g.titleBn else g.titleEn, style = MaterialTheme.typography.bodyMedium)
-                                    Text(Formatters.formatTaka(g.announcedGross, language), fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            modifier = Modifier.size(40.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("বন্ধ করুন") } }
-    )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun computeInitials(fullName: String): String {
+    val words = fullName.trim().split(Regex("""\s+""")).filter { it.isNotBlank() }
+    return when {
+        words.size >= 2 -> "${words.first().first().uppercaseChar()}${words[1].first().uppercaseChar()}"
+        words.size == 1 -> words.first().take(2).uppercase()
+        else -> "SS"
+    }
 }

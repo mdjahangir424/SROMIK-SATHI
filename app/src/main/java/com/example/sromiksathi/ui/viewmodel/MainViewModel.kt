@@ -253,7 +253,22 @@ class MainViewModel(
     ) {
         viewModelScope.launch {
             settingsRepo.updateReminderSettings(dailyOt, salary, shopDue, loanDue, showAmountsOnLockScreen)
-            _snackbarMessage.value = "রিমাইন্ডার সেটিংস সংরক্ষিত হয়েছে।"
+            _snackbarMessage.value = if (settings.value.language == AppLanguage.BN) {
+                "রিমাইন্ডার সেটিংস সংরক্ষিত হয়েছে।"
+            } else {
+                "Reminder settings saved."
+            }
+        }
+    }
+
+    fun setAppLockPin(pin: String) {
+        viewModelScope.launch {
+            settingsRepo.setAppLockPin(pin)
+            _snackbarMessage.value = if (pin.isBlank()) {
+                if (settings.value.language == AppLanguage.BN) "অ্যাপ লক বন্ধ করা হয়েছে।" else "App lock disabled."
+            } else {
+                if (settings.value.language == AppLanguage.BN) "অ্যাপ লক পিন সেট করা হয়েছে।" else "App lock PIN enabled."
+            }
         }
     }
 

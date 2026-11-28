@@ -174,7 +174,7 @@ object StringsProvider {
         savePdf = "সেভ করুন",
         exportBackupJson = "সম্পূর্ণ ব্যাকআপ (JSON)",
         importBackupJson = "পুনরুদ্ধার (Restore)",
-        profileTitle = "শ্রমিক প্রোফাইল ও সেটিংস",
+        profileTitle = "প্রোফাইল ও সেটিংস",
         editProfile = "প্রোফাইল ও বেতন তথ্য",
         wageStructureTitle = "গার্মেন্টস মজুরি কাঠামো (২০২৬ ও ২০২৩)",
         remindersTitle = "রিমাইন্ডার ও নোটিফিকেশন",

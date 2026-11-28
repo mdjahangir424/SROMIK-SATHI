@@ -21,7 +21,8 @@ data class AppSettings(
     val salaryReminderEnabled: Boolean = true,
     val shopDueReminderEnabled: Boolean = true,
     val loanDueReminderEnabled: Boolean = true,
-    val showAmountsOnLockScreen: Boolean = false
+    val showAmountsOnLockScreen: Boolean = false,
+    val appLockPinHash: String = ""
 )
 
 class SettingsRepository(private val context: Context) {
@@ -33,6 +34,7 @@ class SettingsRepository(private val context: Context) {
         val SHOP_DUE_REMINDER = booleanPreferencesKey("shop_due_reminder")
         val LOAN_DUE_REMINDER = booleanPreferencesKey("loan_due_reminder")
         val SHOW_AMOUNTS_LOCK_SCREEN = booleanPreferencesKey("show_amounts_lock_screen")
+        val APP_LOCK_PIN_HASH = stringPreferencesKey("app_lock_pin_hash")
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -45,7 +47,8 @@ class SettingsRepository(private val context: Context) {
             salaryReminderEnabled = prefs[Keys.SALARY_REMINDER] ?: true,
             shopDueReminderEnabled = prefs[Keys.SHOP_DUE_REMINDER] ?: true,
             loanDueReminderEnabled = prefs[Keys.LOAN_DUE_REMINDER] ?: true,
-            showAmountsOnLockScreen = prefs[Keys.SHOW_AMOUNTS_LOCK_SCREEN] ?: false
+            showAmountsOnLockScreen = prefs[Keys.SHOW_AMOUNTS_LOCK_SCREEN] ?: false,
+            appLockPinHash = prefs[Keys.APP_LOCK_PIN_HASH] ?: ""
         )
     }
 
@@ -70,6 +73,28 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.SHOP_DUE_REMINDER] = shopDue
             prefs[Keys.LOAN_DUE_REMINDER] = loanDue
             prefs[Keys.SHOW_AMOUNTS_LOCK_SCREEN] = showAmountsOnLockScreen
+        }
+    }
+
+    suspend fun setAppLockPin(pin: String) {
+        val trimmed = pin.trim()
+        context.dataStore.edit { prefs ->
+            prefs[Keys.APP_LOCK_PIN_HASH] = if (trimmed.isEmpty()) "" else hashPin(trimmed)
+        }
+    }
+
+    companion object {
+        private const val PIN_SALT = "sromik_sathi_pin_v1:"
+
+        fun hashPin(pin: String): String {
+            val bytes = java.security.MessageDigest.getInstance("SHA-256")
+                .digest((PIN_SALT + pin.trim()).toByteArray(Charsets.UTF_8))
+            return bytes.joinToString("") { "%02x".format(it) }
+        }
+
+        fun verifyPin(pin: String, storedHash: String): Boolean {
+            if (storedHash.isBlank() || pin.isBlank()) return false
+            return hashPin(pin) == storedHash
         }
     }
 }

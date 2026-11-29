@@ -2,6 +2,7 @@ package com.example.sromiksathi.data.repository
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
@@ -39,6 +40,15 @@ fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
 
 object AuthHelper {
     private const val TAG = "Auth"
+
+    private fun Context.findActivity(): Activity? {
+        var current: Context = this
+        while (current is ContextWrapper) {
+            if (current is Activity) return current
+            current = current.baseContext
+        }
+        return current as? Activity
+    }
 
     fun attemptAutoSignIn(
         context: Context,
@@ -114,8 +124,13 @@ object AuthHelper {
 
         scope.launch {
             try {
-                val activity = context as? Activity
-                    ?: throw IllegalStateException("Activity context required for Google Sign-In")
+                // Compose may provide a ContextThemeWrapper rather than the Activity itself.
+                // Unwrap it before launching the Credential Manager UI.
+                val activity = context.findActivity()
+                    ?: throw IllegalStateException("Unable to find an Activity for Google Sign-In")
+                if (activity.isFinishing || activity.isDestroyed) {
+                    throw IllegalStateException("The Activity is no longer available for Google Sign-In")
+                }
                 val cred = credentialManager.getCredential(activity, request).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     val token = GoogleIdTokenCredential.createFrom(cred.data).idToken

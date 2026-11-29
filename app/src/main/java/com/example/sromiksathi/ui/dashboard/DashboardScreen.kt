@@ -95,7 +95,9 @@ fun DashboardScreen(
     onOpenBorrowed: () -> Unit,
     onOpenExpenses: () -> Unit,
     onOpenIncome: () -> Unit,
-    onOpenSalaryCalculator: () -> Unit
+    onOpenSalaryCalculator: () -> Unit,
+    isGuest: Boolean,
+    onSignIn: () -> Unit
 ) {
     val recentItems = buildRecentFeed(bundle, language)
 
@@ -110,6 +112,104 @@ fun DashboardScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            if (isGuest) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("dashboard_guest_signin_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (language == AppLanguage.BN) "শ্রমিক সাথী" else "Sromik Sathi",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = if (language == AppLanguage.BN) "আপনার কাজ, আপনার সাথী" else "Your work, your companion",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.tertiaryContainer
+                                ) {
+                                    Text(
+                                        text = if (language == AppLanguage.BN) "Guest Mode" else "Guest Mode",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = if (language == AppLanguage.BN) "আগে থেকেই কি আপনার অ্যাকাউন্ট আছে?"
+                                else "Already have an account?",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (language == AppLanguage.BN)
+                                    "আপনার পুরোনো Google Account দিয়ে সাইন ইন করে আগের তথ্য ফিরে পান।"
+                                else "Sign in with your existing Google Account to access your saved data.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(
+                                onClick = onSignIn,
+                                modifier = Modifier.fillMaxWidth().height(54.dp)
+                                    .testTag("dashboard_google_signin_button"),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Text(
+                                    text = "G",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = if (language == AppLanguage.BN) "Google দিয়ে সাইন ইন করুন"
+                                    else "Sign in with Google",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = if (language == AppLanguage.BN)
+                                        "✓  নতুন ব্যবহারকারী? Guest হিসেবে ব্যবহার চালিয়ে যান"
+                                    else "✓  New here? Continue using Guest Mode",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 MonthSelectorBar(
                     monthKey = summary.selectedMonthKey,

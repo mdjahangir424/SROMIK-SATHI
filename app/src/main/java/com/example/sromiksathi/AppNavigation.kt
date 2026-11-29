@@ -167,8 +167,12 @@ fun SromikSathiAppRoot(initialFirebaseState: FirebaseInitResult? = null) {
 
                 val user = currentUser
                 var guestError by remember { mutableStateOf<String?>(null) }
-                LaunchedEffect(firebaseAuth) {
-                    if (firebaseAuth.currentUser == null) {
+                // Recreate the anonymous guest session whenever the user signs out.
+                // Keying this effect to the auth state prevents the app from remaining
+                // on the loading screen after FirebaseAuth.currentUser becomes null.
+                LaunchedEffect(firebaseAuth, user?.uid) {
+                    if (user == null) {
+                        guestError = null
                         AuthHelper.ensureGuestSession(
                             scope = scope,
                             onReady = { guestError = null },

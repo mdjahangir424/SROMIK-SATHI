@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - master
+      - feature/guest-mode-on-demand-google-signin
 
 jobs:
   build:

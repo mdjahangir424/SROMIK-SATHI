@@ -166,23 +166,40 @@ fun SromikSathiAppRoot(initialFirebaseState: FirebaseInitResult? = null) {
                     .collectAsStateWithLifecycle(initialValue = firebaseAuth.currentUser)
 
                 val user = currentUser
+                var guestError by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(firebaseAuth) {
+                    if (firebaseAuth.currentUser == null) {
+                        AuthHelper.ensureGuestSession(
+                            scope = scope,
+                            onReady = { guestError = null },
+                            onError = { guestError = it }
+                        )
+                    }
+                }
                 if (user == null) {
-                    AuthScreen(
-                        language = settings.language,
-                        onToggleLanguage = {
-                            scope.launch {
-                                val next = if (settings.language == AppLanguage.BN) AppLanguage.EN else AppLanguage.BN
-                                settingsRepo.setLanguage(next)
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (guestError == null) {
+                                CircularProgressIndicator()
+                                Text(
+                                    text = if (settings.language == AppLanguage.BN) "অ্যাপ প্রস্তুত হচ্ছে..." else "Preparing app...",
+                                    modifier = Modifier.padding(top = 12.dp)
+                                )
+                            } else {
+                                Text(guestError ?: "", color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                                Button(
+                                    onClick = {
+                                        guestError = null
+                                        AuthHelper.ensureGuestSession(scope, { guestError = null }, { guestError = it })
+                                    },
+                                    modifier = Modifier.padding(top = 12.dp)
+                                ) { Text(if (settings.language == AppLanguage.BN) "আবার চেষ্টা করুন" else "Retry") }
                             }
-                        },
-                        onAuthSuccess = { /* authStateFlow updates automatically */ }
-                    )
+                        }
+                    }
                 } else {
                     key(user.uid) {
-                        AuthenticatedAppScaffold(
-                            currentUserId = user.uid,
-                            databaseId = fbState.databaseId
-                        )
+                        AuthenticatedAppScaffold(currentUserId = user.uid, databaseId = fbState.databaseId)
                     }
                 }
             }
@@ -327,6 +344,14 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
 
     var otPrefillDate by remember { mutableStateOf<String?>(null) }
     var sessionUnlocked by remember(currentUserId) { mutableStateOf(false) }
+    var showGoogleSignIn by remember { mutableStateOf(false) }
+    var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val requireGoogleAuth: (() -> Unit) -> Unit = { action ->
+        if (Firebase.auth.currentUser?.isAnonymous == true) {
+            pendingProtectedAction = action
+            showGoogleSignIn = true
+        } else action()
+    }
 
     if (settings.appLockPinHash.isNotBlank() && !sessionUnlocked) {
         AppLockGateScreen(
@@ -457,7 +482,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 language = settings.language,
                                 onPrevMonth = { viewModel.shiftMonth(-1) },
                                 onNextMonth = { viewModel.shiftMonth(1) },
-                                onSaveAttendance = { date, status, notes -> viewModel.saveAttendance(date, status, notes) },
+                                onSaveAttendance = { date, status, notes -> requireGoogleAuth { viewModel.saveAttendance(date, status, notes) } },
                                 onOpenOvertimeForDate = { date ->
                                     otPrefillDate = date
                                     navController.navigate(Routes.OVERTIME)
@@ -495,7 +520,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                     viewModel.exportBackupJson(context, onReady)
                                 },
                                 onImportBackup = { jsonText ->
-                                    viewModel.importBackupJson(jsonText)
+                                    requireGoogleAuth { viewModel.importBackupJson(jsonText) }
                                 },
                                 onMessage = { viewModel.postMessage(it) }
                             )
@@ -508,11 +533,11 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 wageStructures = wageStructures,
                                 settings = settings,
                                 strings = strings,
-                                onSaveProfile = { p, exists -> viewModel.saveProfile(p, exists) },
+                                onSaveProfile = { p, exists -> requireGoogleAuth { viewModel.saveProfile(p, exists) } },
                                 onSetLanguage = { viewModel.setLanguage(it) },
                                 onSetThemeMode = { viewModel.setThemeMode(it) },
                                 onUpdateReminders = { d, s, sh, l, lock ->
-                                    viewModel.updateReminderSettings(d, s, sh, l, lock)
+                                    requireGoogleAuth { viewModel.updateReminderSettings(d, s, sh, l, lock) }
                                 },
                                 onSetAppLockPin = { pin ->
                                     sessionUnlocked = true
@@ -532,8 +557,10 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onShowMessage = { viewModel.postMessage(it) },
                                 onSignOut = { AuthHelper.signOut(credentialManager, scope) },
                                 onDeleteAccount = {
-                                    viewModel.deleteAccount {
-                                        scope.launch { AuthHelper.clearCredentialStateOnly(credentialManager) }
+                                    requireGoogleAuth {
+                                        viewModel.deleteAccount {
+                                            scope.launch { AuthHelper.clearCredentialStateOnly(credentialManager) }
+                                        }
                                     }
                                 }
                             )
@@ -551,9 +578,9 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onPrevMonth = { viewModel.shiftMonth(-1) },
                                 onNextMonth = { viewModel.shiftMonth(1) },
                                 onSaveOvertime = { id, date, hrs, mins, notes ->
-                                    viewModel.saveOvertime(id, date, hrs, mins, bundle.profile, notes)
+                                    requireGoogleAuth { viewModel.saveOvertime(id, date, hrs, mins, bundle.profile, notes) }
                                 },
-                                onDeleteOvertime = { viewModel.deleteOvertime(it) }
+                                onDeleteOvertime = { id -> requireGoogleAuth { viewModel.deleteOvertime(id) } }
                             )
                         }
 
@@ -569,7 +596,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onBack = { navController.popBackStack() },
                                 onPrevMonth = { viewModel.shiftMonth(-1) },
                                 onNextMonth = { viewModel.shiftMonth(1) },
-                                onSaveSalaryRecord = { viewModel.saveSalaryRecord(it) }
+                                onSaveSalaryRecord = { record -> requireGoogleAuth { viewModel.saveSalaryRecord(record) } }
                             )
                         }
 
@@ -580,12 +607,12 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 strings = strings,
                                 language = settings.language,
                                 onBack = { navController.popBackStack() },
-                                onCreateShop = { n, k, ph, a, o -> viewModel.createShop(n, k, ph, a, o) },
+                                onCreateShop = { n, k, ph, a, o -> requireGoogleAuth { viewModel.createShop(n, k, ph, a, o) } },
                                 onRecordPurchase = { shop, dt, prod, qty, up, tot, paid, notes ->
-                                    viewModel.recordShopPurchase(shop, dt, prod, qty, up, tot, paid, notes)
+                                    requireGoogleAuth { viewModel.recordShopPurchase(shop, dt, prod, qty, up, tot, paid, notes) }
                                 },
                                 onRecordPayment = { shop, dt, paid, notes ->
-                                    viewModel.recordShopPayment(shop, dt, paid, notes)
+                                    requireGoogleAuth { viewModel.recordShopPayment(shop, dt, paid, notes) }
                                 }
                             )
                         }
@@ -599,12 +626,12 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 language = settings.language,
                                 onBack = { navController.popBackStack() },
                                 onCreateLoan = { per, ph, pr, intr, dt, ret, n ->
-                                    viewModel.createLoan(LoanType.LENT, per, ph, pr, intr, dt, ret, n)
+                                    requireGoogleAuth { viewModel.createLoan(LoanType.LENT, per, ph, pr, intr, dt, ret, n) }
                                 },
                                 onRecordRepayment = { loan, amt, dt, n ->
-                                    viewModel.recordLoanRepayment(loan, amt, dt, n)
+                                    requireGoogleAuth { viewModel.recordLoanRepayment(loan, amt, dt, n) }
                                 },
-                                onDeleteLoan = { viewModel.deleteLoan(it) }
+                                onDeleteLoan = { id -> requireGoogleAuth { viewModel.deleteLoan(id) } }
                             )
                         }
 
@@ -617,12 +644,12 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 language = settings.language,
                                 onBack = { navController.popBackStack() },
                                 onCreateLoan = { per, ph, pr, intr, dt, ret, n ->
-                                    viewModel.createLoan(LoanType.BORROWED, per, ph, pr, intr, dt, ret, n)
+                                    requireGoogleAuth { viewModel.createLoan(LoanType.BORROWED, per, ph, pr, intr, dt, ret, n) }
                                 },
                                 onRecordRepayment = { loan, amt, dt, n ->
-                                    viewModel.recordLoanRepayment(loan, amt, dt, n)
+                                    requireGoogleAuth { viewModel.recordLoanRepayment(loan, amt, dt, n) }
                                 },
-                                onDeleteLoan = { viewModel.deleteLoan(it) }
+                                onDeleteLoan = { id -> requireGoogleAuth { viewModel.deleteLoan(id) } }
                             )
                         }
 
@@ -637,10 +664,10 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onBack = { navController.popBackStack() },
                                 onPrevMonth = { viewModel.shiftMonth(-1) },
                                 onNextMonth = { viewModel.shiftMonth(1) },
-                                onSaveIncome = { id, cat, t, amt, dt, n -> viewModel.saveIncome(id, cat, t, amt, dt, n) },
-                                onDeleteIncome = { viewModel.deleteIncome(it) },
-                                onSaveExpense = { id, cat, t, amt, dt, n -> viewModel.saveExpense(id, cat, t, amt, dt, n) },
-                                onDeleteExpense = { viewModel.deleteExpense(it) }
+                                onSaveIncome = { id, cat, t, amt, dt, n -> requireGoogleAuth { viewModel.saveIncome(id, cat, t, amt, dt, n) } },
+                                onDeleteIncome = { id -> requireGoogleAuth { viewModel.deleteIncome(id) } },
+                                onSaveExpense = { id, cat, t, amt, dt, n -> requireGoogleAuth { viewModel.saveExpense(id, cat, t, amt, dt, n) } },
+                                onDeleteExpense = { id -> requireGoogleAuth { viewModel.deleteExpense(id) } }
                             )
                         }
 
@@ -655,15 +682,46 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onBack = { navController.popBackStack() },
                                 onPrevMonth = { viewModel.shiftMonth(-1) },
                                 onNextMonth = { viewModel.shiftMonth(1) },
-                                onSaveIncome = { id, cat, t, amt, dt, n -> viewModel.saveIncome(id, cat, t, amt, dt, n) },
-                                onDeleteIncome = { viewModel.deleteIncome(it) },
-                                onSaveExpense = { id, cat, t, amt, dt, n -> viewModel.saveExpense(id, cat, t, amt, dt, n) },
-                                onDeleteExpense = { viewModel.deleteExpense(it) }
+                                onSaveIncome = { id, cat, t, amt, dt, n -> requireGoogleAuth { viewModel.saveIncome(id, cat, t, amt, dt, n) } },
+                                onDeleteIncome = { id -> requireGoogleAuth { viewModel.deleteIncome(id) } },
+                                onSaveExpense = { id, cat, t, amt, dt, n -> requireGoogleAuth { viewModel.saveExpense(id, cat, t, amt, dt, n) } },
+                                onDeleteExpense = { id -> requireGoogleAuth { viewModel.deleteExpense(id) } }
                             )
                         }
                     }
                 }
             }
+        }
+    }
+
+    if (showGoogleSignIn) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = {
+                showGoogleSignIn = false
+                pendingProtectedAction = null
+            },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            AuthScreen(
+                language = settings.language,
+                onToggleLanguage = {
+                    scope.launch {
+                        val next = if (settings.language == AppLanguage.BN) AppLanguage.EN else AppLanguage.BN
+                        viewModel.setLanguage(next)
+                    }
+                },
+                autoSignInEnabled = false,
+                onCancel = {
+                    showGoogleSignIn = false
+                    pendingProtectedAction = null
+                },
+                onAuthSuccess = {
+                    showGoogleSignIn = false
+                    val action = pendingProtectedAction
+                    pendingProtectedAction = null
+                    action?.invoke()
+                }
+            )
         }
     }
 }

@@ -17,6 +17,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
@@ -156,7 +157,16 @@ object AuthHelper {
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         val currentUser = Firebase.auth.currentUser
         if (currentUser?.isAnonymous == true) {
-            currentUser.linkWithCredential(credential).await()
+            try {
+                // Preserve the guest UID whenever this Google account is not already registered.
+                currentUser.linkWithCredential(credential).await()
+            } catch (collision: FirebaseAuthUserCollisionException) {
+                // The Google account already belongs to another Firebase UID.
+                // Guest writes are blocked by Firestore Rules, so switching to the existing
+                // Google account is safe; the pending action will then run under that UID.
+                Log.w(TAG, "Google account already exists; signing in to the existing account", collision)
+                Firebase.auth.signInWithCredential(credential).await()
+            }
         } else {
             Firebase.auth.signInWithCredential(credential).await()
         }

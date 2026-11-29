@@ -19,6 +19,10 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isGoogleOwner(userId) {
       return isGoogleUser() && request.auth.uid == userId;
     }
 
@@ -244,7 +248,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && isValidId(userId) &&
+      allow create: if isGoogleOwner(userId) && isValidId(userId) &&
                        incoming().keys().hasAll(['userId', 'fullName', 'basicSalary', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly([
                          'userId', 'fullName', 'phoneNumber', 'factoryName', 'factoryLocation',
@@ -255,7 +259,7 @@ service cloud.firestore {
                        ]) &&
                        hasValidTimestampsOnCreate(incoming()) &&
                        isValidUserProfile(incoming(), userId);
-      allow update: if isOwner(userId) && isValidId(userId) &&
+      allow update: if isGoogleOwner(userId) && isValidId(userId) &&
                        isValidUserProfile(incoming(), userId) &&
                        incoming().userId == existing().userId &&
                        hasValidTimestampsOnUpdate(incoming(), existing()) &&
@@ -266,13 +270,13 @@ service cloud.firestore {
                          'foodAllowance', 'dearnessAllowance', 'otherAllowance',
                          'dailyOtLimitHours', 'monthlyOtLimitHours', 'updatedAt'
                        ]);
-      allow delete: if isOwner(userId) && isValidId(userId);
+      allow delete: if isGoogleOwner(userId) && isValidId(userId);
 
       // --- SALARY RECORDS ---
       match /salary_records/{recordId} {
         allow get: if isOwner(userId) && isValidId(recordId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(recordId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(recordId) &&
                          incoming().keys().hasAll(['userId', 'monthKey', 'effectiveDate', 'basicSalary', 'estimatedNetSalary', 'paymentStatus', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly([
                            'userId', 'monthKey', 'effectiveDate', 'structureYear', 'grade',
@@ -284,7 +288,7 @@ service cloud.firestore {
                          ]) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidSalaryRecord(incoming(), userId);
-        allow update: if isOwner(userId) && isValidId(recordId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(recordId) &&
                          isValidSalaryRecord(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
@@ -296,165 +300,165 @@ service cloud.firestore {
                            'estimatedNetSalary', 'actualSlipSalary', 'paidAmount', 'paymentStatus',
                            'notes', 'updatedAt'
                          ]);
-        allow delete: if isOwner(userId) && isValidId(recordId);
+        allow delete: if isGoogleOwner(userId) && isValidId(recordId);
       }
 
       // --- OVERTIME RECORDS ---
       match /overtime_records/{recordId} {
         allow get: if isOwner(userId) && isValidId(recordId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(recordId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(recordId) &&
                          incoming().keys().hasAll(['userId', 'date', 'monthKey', 'hours', 'minutes', 'totalMinutes', 'hourlyRate', 'earnings', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'date', 'monthKey', 'hours', 'minutes', 'totalMinutes', 'hourlyRate', 'earnings', 'notes', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidOvertimeRecord(incoming(), userId);
-        allow update: if isOwner(userId) && isValidId(recordId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(recordId) &&
                          isValidOvertimeRecord(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['date', 'monthKey', 'hours', 'minutes', 'totalMinutes', 'hourlyRate', 'earnings', 'notes', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(recordId);
+        allow delete: if isGoogleOwner(userId) && isValidId(recordId);
       }
 
       // --- ATTENDANCE RECORDS ---
       match /attendance_records/{recordId} {
         allow get: if isOwner(userId) && isValidId(recordId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(recordId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(recordId) &&
                          incoming().keys().hasAll(['userId', 'date', 'monthKey', 'status', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'date', 'monthKey', 'status', 'notes', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidAttendanceRecord(incoming(), userId);
-        allow update: if isOwner(userId) && isValidId(recordId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(recordId) &&
                          isValidAttendanceRecord(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['date', 'monthKey', 'status', 'notes', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(recordId);
+        allow delete: if isGoogleOwner(userId) && isValidId(recordId);
       }
 
       // --- SHOPS ---
       match /shops/{shopId} {
         allow get: if isOwner(userId) && isValidId(shopId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(shopId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(shopId) &&
                          incoming().keys().hasAll(['userId', 'shopName', 'openingBalance', 'currentBalance', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'shopName', 'shopkeeperName', 'phoneNumber', 'address', 'openingBalance', 'currentBalance', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidShopAccount(incoming(), userId);
-        allow update: if isOwner(userId) && isValidId(shopId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(shopId) &&
                          isValidShopAccount(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'shopkeeperName', 'phoneNumber', 'address', 'openingBalance', 'currentBalance', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(shopId);
+        allow delete: if isGoogleOwner(userId) && isValidId(shopId);
       }
 
       // --- SHOP TRANSACTIONS ---
       match /shop_transactions/{transactionId} {
         allow get: if isOwner(userId) && isValidId(transactionId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(transactionId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(transactionId) &&
                          incoming().keys().hasAll(['userId', 'shopId', 'shopName', 'txType', 'date', 'monthKey', 'totalAmount', 'paidAmount', 'remainingDelta', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'shopId', 'shopName', 'txType', 'date', 'monthKey', 'productName', 'quantity', 'unitPrice', 'totalAmount', 'paidAmount', 'remainingDelta', 'notes', 'auditTrail', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidShopTransaction(incoming(), userId) &&
                          existsAfter(/databases/$(database)/documents/users/$(userId)/shops/$(incoming().shopId));
-        allow update: if isOwner(userId) && isValidId(transactionId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(transactionId) &&
                          isValidShopTransaction(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          incoming().shopId == existing().shopId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'txType', 'date', 'monthKey', 'productName', 'quantity', 'unitPrice', 'totalAmount', 'paidAmount', 'remainingDelta', 'notes', 'auditTrail', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(transactionId);
+        allow delete: if isGoogleOwner(userId) && isValidId(transactionId);
       }
 
       // --- PERSONAL LOANS ---
       match /personal_loans/{loanId} {
         allow get: if isOwner(userId) && isValidId(loanId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(loanId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(loanId) &&
                          incoming().keys().hasAll(['userId', 'loanType', 'personName', 'principalAmount', 'interestAmount', 'repaidAmount', 'remainingAmount', 'loanDate', 'status', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'loanType', 'personName', 'phoneNumber', 'principalAmount', 'interestAmount', 'repaidAmount', 'remainingAmount', 'loanDate', 'expectedReturnDate', 'status', 'notes', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidPersonalLoan(incoming(), userId);
-        allow update: if isOwner(userId) && isValidId(loanId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(loanId) &&
                          isValidPersonalLoan(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          incoming().loanType == existing().loanType &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['personName', 'phoneNumber', 'principalAmount', 'interestAmount', 'repaidAmount', 'remainingAmount', 'loanDate', 'expectedReturnDate', 'status', 'notes', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(loanId);
+        allow delete: if isGoogleOwner(userId) && isValidId(loanId);
       }
 
       // --- LOAN TRANSACTIONS ---
       match /loan_transactions/{transactionId} {
         allow get: if isOwner(userId) && isValidId(transactionId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(transactionId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(transactionId) &&
                          incoming().keys().hasAll(['userId', 'loanId', 'loanType', 'personName', 'amount', 'date', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'loanId', 'loanType', 'personName', 'amount', 'date', 'notes', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidLoanTransaction(incoming(), userId) &&
                          existsAfter(/databases/$(database)/documents/users/$(userId)/personal_loans/$(incoming().loanId));
-        allow update: if isOwner(userId) && isValidId(transactionId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(transactionId) &&
                          isValidLoanTransaction(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          incoming().loanId == existing().loanId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['personName', 'amount', 'date', 'notes', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(transactionId);
+        allow delete: if isGoogleOwner(userId) && isValidId(transactionId);
       }
 
       // --- INCOME RECORDS ---
       match /income_records/{recordId} {
         allow get: if isOwner(userId) && isValidId(recordId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(recordId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(recordId) &&
                          incoming().keys().hasAll(['userId', 'category', 'title', 'amount', 'date', 'monthKey', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'category', 'title', 'amount', 'date', 'monthKey', 'notes', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidIncomeRecord(incoming(), userId);
-        allow update: if isOwner(userId) && isValidId(recordId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(recordId) &&
                          isValidIncomeRecord(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'amount', 'date', 'monthKey', 'notes', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(recordId);
+        allow delete: if isGoogleOwner(userId) && isValidId(recordId);
       }
 
       // --- EXPENSE RECORDS ---
       match /expense_records/{recordId} {
         allow get: if isOwner(userId) && isValidId(recordId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(recordId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(recordId) &&
                          incoming().keys().hasAll(['userId', 'category', 'title', 'amount', 'date', 'monthKey', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'category', 'title', 'amount', 'date', 'monthKey', 'notes', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidExpenseRecord(incoming(), userId);
-        allow update: if isOwner(userId) && isValidId(recordId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(recordId) &&
                          isValidExpenseRecord(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'amount', 'date', 'monthKey', 'notes', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(recordId);
+        allow delete: if isGoogleOwner(userId) && isValidId(recordId);
       }
 
       // --- NOTIFICATIONS ---
       match /notifications/{notificationId} {
         allow get: if isOwner(userId) && isValidId(notificationId);
         allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(notificationId) &&
+        allow create: if isGoogleOwner(userId) && isValidId(notificationId) &&
                          incoming().keys().hasAll(['userId', 'reminderType', 'title', 'enabled', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['userId', 'reminderType', 'title', 'scheduledDate', 'enabled', 'createdAt', 'updatedAt']) &&
                          hasValidTimestampsOnCreate(incoming()) &&
                          isValidNotificationPref(incoming(), userId);
-        allow update: if isOwner(userId) && isValidId(notificationId) &&
+        allow update: if isGoogleOwner(userId) && isValidId(notificationId) &&
                          isValidNotificationPref(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          hasValidTimestampsOnUpdate(incoming(), existing()) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['reminderType', 'title', 'scheduledDate', 'enabled', 'updatedAt']);
-        allow delete: if isOwner(userId) && isValidId(notificationId);
+        allow delete: if isGoogleOwner(userId) && isValidId(notificationId);
       }
     }
   }

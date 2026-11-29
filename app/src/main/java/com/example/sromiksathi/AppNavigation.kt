@@ -469,7 +469,12 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onOpenBorrowed = { navController.navigate(Routes.BORROWED) },
                                 onOpenExpenses = { navController.navigate(Routes.EXPENSE) },
                                 onOpenIncome = { navController.navigate(Routes.INCOME) },
-                                onOpenSalaryCalculator = { navController.navigate(Routes.SALARY_CALC) }
+                                onOpenSalaryCalculator = { navController.navigate(Routes.SALARY_CALC) },
+                                isGuest = Firebase.auth.currentUser?.isAnonymous == true,
+                                onSignIn = {
+                                    pendingProtectedAction = null
+                                    showGoogleSignIn = true
+                                }
                             )
                         }
 

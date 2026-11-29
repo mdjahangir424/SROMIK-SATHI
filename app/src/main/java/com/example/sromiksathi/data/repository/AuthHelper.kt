@@ -78,7 +78,7 @@ object AuthHelper {
                 val cred = credentialManager.getCredential(context, request).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                    Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                    signInOrLinkGoogle(token)
                     onAuthSuccess()
                 } else {
                     onUnauthenticated()
@@ -118,7 +118,7 @@ object AuthHelper {
                 val cred = credentialManager.getCredential(activity, request).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                    Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                    signInOrLinkGoogle(token)
                     onAuthSuccess()
                 } else {
                     onAuthError("Unexpected credential type")
@@ -130,6 +130,35 @@ object AuthHelper {
                 Log.e(TAG, "Google Sign-In failed", e)
                 onAuthError(e.localizedMessage ?: "Sign in failed")
             }
+        }
+    }
+
+
+    fun ensureGuestSession(
+        scope: CoroutineScope,
+        onReady: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        scope.launch {
+            try {
+                if (Firebase.auth.currentUser == null) {
+                    Firebase.auth.signInAnonymously().await()
+                }
+                onReady()
+            } catch (e: Exception) {
+                Log.e(TAG, "Guest session initialization failed", e)
+                onError(e.localizedMessage ?: "Guest session could not be started")
+            }
+        }
+    }
+
+    private suspend fun signInOrLinkGoogle(idToken: String) {
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        val currentUser = Firebase.auth.currentUser
+        if (currentUser?.isAnonymous == true) {
+            currentUser.linkWithCredential(credential).await()
+        } else {
+            Firebase.auth.signInWithCredential(credential).await()
         }
     }
 

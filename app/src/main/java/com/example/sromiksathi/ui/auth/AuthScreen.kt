@@ -60,7 +60,9 @@ import com.example.sromiksathi.data.repository.AuthHelper
 fun AuthScreen(
     language: AppLanguage,
     onToggleLanguage: () -> Unit,
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    autoSignInEnabled: Boolean = true,
+    onCancel: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -70,14 +72,16 @@ fun AuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        AuthHelper.attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            scope = scope,
-            onAuthSuccess = onAuthSuccess,
-            onUnauthenticated = { /* Wait for interactive tap */ }
-        )
+    LaunchedEffect(autoSignInEnabled) {
+        if (autoSignInEnabled) {
+            AuthHelper.attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                scope = scope,
+                onAuthSuccess = onAuthSuccess,
+                onUnauthenticated = { /* Wait for interactive tap */ }
+            )
+        }
     }
 
     Box(
@@ -255,6 +259,11 @@ fun AuthScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 520.dp)
             )
+            if (onCancel != null) {
+                TextButton(onClick = onCancel, modifier = Modifier.padding(top = 8.dp)) {
+                    Text(if (language == AppLanguage.BN) "এখন নয়" else "Not now")
+                }
+            }
         }
     }
 }

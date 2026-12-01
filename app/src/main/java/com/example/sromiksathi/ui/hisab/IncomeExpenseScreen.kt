@@ -142,8 +142,8 @@ fun IncomeExpenseScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 640.dp),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
                     MonthSelectorBar(
@@ -166,7 +166,7 @@ fun IncomeExpenseScreen(
                         items(monthIncomes, key = { it.id }) { inc ->
                             val cat = IncomeCategory.safeValueOf(inc.category)
                             Card(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
                                 Row(
@@ -226,7 +226,7 @@ fun IncomeExpenseScreen(
                         items(monthExpenses, key = { it.id }) { exp ->
                             val cat = ExpenseCategory.safeValueOf(exp.category)
                             Card(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
                                 Row(

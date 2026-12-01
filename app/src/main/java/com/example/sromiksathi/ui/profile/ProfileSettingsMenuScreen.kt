@@ -69,7 +69,7 @@ fun ProfileSettingsHubScreen(
     onOpenSection: (String) -> Unit
 ) {
     val bn = language == AppLanguage.BN
-    val items = listOf(
+    val menuItems = listOf(
         ProfileMenuItem("personal", "ব্যক্তিগত তথ্য", "Personal Information", "ব্যক্তিগত তথ্য ও জরুরি যোগাযোগ", "Personal details and emergency contact", Icons.Filled.ContactEmergency),
         ProfileMenuItem("preferences", "অ্যাপ পছন্দ", "App Preferences", "থিম, ভাষা ও লেখার আকার", "Theme, language and font size", Icons.Filled.Palette),
         ProfileMenuItem("financial", "আর্থিক পছন্দ", "Financial Preferences", "বেতন ও হিসাবের মাসের সেটিংস", "Salary and financial month settings", Icons.Filled.AccountBalanceWallet),
@@ -107,8 +107,8 @@ fun ProfileSettingsHubScreen(
                 }
             }
         }
-        items(items.size) { index ->
-            val item = items[index]
+        items(menuItems.size) { index ->
+            val item = menuItems[index]
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onOpenSection(item.key) },
                 shape = RoundedCornerShape(18.dp),

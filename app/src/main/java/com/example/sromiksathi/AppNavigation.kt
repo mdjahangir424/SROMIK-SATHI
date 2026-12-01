@@ -690,6 +690,8 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 section = section,
                                 settings = settings,
                                 profile = bundle.profile,
+                                attendanceRecords = bundle.attendanceRecords,
+                                salaryRecords = bundle.salaryRecords,
                                 language = settings.language,
                                 onBack = { navController.popBackStack() },
                                 onSetLanguage = { viewModel.setLanguage(it) },

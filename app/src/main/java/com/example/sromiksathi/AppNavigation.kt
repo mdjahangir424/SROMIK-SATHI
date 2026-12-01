@@ -811,10 +811,30 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
             onDismissRequest = { showNotificationDialog = false },
             title = { Text(if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (settings.language == AppLanguage.BN)
-                        "বেতন, ওভারটাইম, দোকানের বাকি ও ধার-দেনার রিমাইন্ডার আপনার প্রোফাইল সেটিংস থেকে নিয়ন্ত্রণ করুন।"
-                        else "Manage salary, overtime, shop due and loan reminders from your profile settings.")
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (settings.language == AppLanguage.BN) "আপনার রিমাইন্ডারগুলোর অবস্থা" else "Your reminder status")
+                    val reminderItems = listOf(
+                        (if (settings.language == AppLanguage.BN) "দৈনিক ওভারটাইম" else "Daily overtime") to settings.dailyOtReminderEnabled,
+                        (if (settings.language == AppLanguage.BN) "বেতনের রিমাইন্ডার" else "Salary reminder") to settings.salaryReminderEnabled,
+                        (if (settings.language == AppLanguage.BN) "দোকানের বাকি" else "Shop due") to settings.shopDueReminderEnabled,
+                        (if (settings.language == AppLanguage.BN) "ধার-দেনার রিমাইন্ডার" else "Loan reminder") to settings.loanDueReminderEnabled
+                    )
+                    reminderItems.forEach { (label, enabled) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                if (settings.language == AppLanguage.BN) (if (enabled) "চালু" else "বন্ধ")
+                                else (if (enabled) "On" else "Off"),
+                                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {

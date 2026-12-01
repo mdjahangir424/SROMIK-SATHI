@@ -24,6 +24,12 @@ import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Assessment
@@ -39,12 +45,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -304,6 +318,7 @@ private fun FirebaseConfigErrorScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) {
     val context = LocalContext.current
@@ -377,9 +392,75 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
 
     val showBottomBar = currentRoute in bottomTabs.map { it.route }
 
+    val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
+    val drawerDestinations = listOf(
+        Triple(Routes.HOME, if (settings.language == AppLanguage.BN) "ড্যাশবোর্ড" else "Dashboard", Icons.Filled.Home),
+        Triple(Routes.CALENDAR, if (settings.language == AppLanguage.BN) "ক্যালেন্ডার" else "Calendar", Icons.Filled.CalendarMonth),
+        Triple(Routes.HISAB, if (settings.language == AppLanguage.BN) "হিসাব হাব" else "Hisab Hub", Icons.Filled.AccountBalanceWallet),
+        Triple(Routes.OVERTIME, if (settings.language == AppLanguage.BN) "ওভারটাইম" else "Overtime", Icons.Filled.AccessTime),
+        Triple(Routes.SALARY_CALC, if (settings.language == AppLanguage.BN) "বেতন ক্যালকুলেটর" else "Salary Calculator", Icons.Filled.Calculate),
+        Triple(Routes.INCOME, if (settings.language == AppLanguage.BN) "আয় ও ব্যয়" else "Income & Expense", Icons.Filled.Payments),
+        Triple(Routes.SHOP_CREDIT, if (settings.language == AppLanguage.BN) "দোকানের বাকি" else "Shop Credit", Icons.Filled.Storefront),
+        Triple(Routes.LENT, if (settings.language == AppLanguage.BN) "ধার দিয়েছি" else "Money Lent", Icons.Filled.AccountBalanceWallet),
+        Triple(Routes.BORROWED, if (settings.language == AppLanguage.BN) "ধার নিয়েছি" else "Money Borrowed", Icons.Filled.ShoppingCart),
+        Triple(Routes.REPORTS, if (settings.language == AppLanguage.BN) "রিপোর্ট" else "Reports", Icons.Filled.Assessment),
+        Triple(Routes.PROFILE, if (settings.language == AppLanguage.BN) "প্রোফাইল ও সেটিংস" else "Profile & Settings", Icons.Filled.Person)
+    )
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = true,
+        drawerContent = {
+            ModalDrawerSheet {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp)) {
+                    Text("শ্রমিক সাথী", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        if (settings.language == AppLanguage.BN) "আপনার কাজ ও হিসাব, একসাথে" else "Work and finances, together",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                drawerDestinations.forEach { destination ->
+                    NavigationDrawerItem(
+                        label = { Text(destination.second) },
+                        icon = { Icon(destination.third, contentDescription = destination.second) },
+                        selected = currentRoute == destination.first,
+                        onClick = {
+                            scope.launch {
+                                drawerState.close()
+                                navController.navigate(destination.first) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                }
+            }
+        }
+    ) {
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            if (showBottomBar) {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            if (settings.language == AppLanguage.BN) "শ্রমিক সাথী" else "Sromik Sathi",
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }, modifier = Modifier.testTag("open_navigation_drawer")) {
+                            Icon(Icons.Filled.Menu, contentDescription = if (settings.language == AppLanguage.BN) "মেনু খুলুন" else "Open menu")
+                        }
+                    }
+                )
+            }
+        },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar(
@@ -732,5 +813,6 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                 }
             )
         }
+    }
     }
 }

@@ -90,6 +90,8 @@ fun ProfileScreen(
     onSetThemeMode: (ThemeMode) -> Unit,
     onUpdateReminders: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
     onSetAppLockPin: (String) -> Unit,
+    onSetBiometricUnlock: (Boolean) -> Unit,
+    onSetAutoLockTimeout: (Int) -> Unit,
     onSetFontSize: (FontSizePreference) -> Unit,
     onSetFinancialPreferences: (Int, Int) -> Unit,
     onSetNotificationDelivery: (Boolean, Boolean) -> Unit,
@@ -561,6 +563,28 @@ fun ProfileScreen(
                         )
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                        SettingsSwitchRow(
+                            title = if (isBn) "ফিঙ্গারপ্রিন্ট আনলক" else "Biometric unlock",
+                            subtitle = if (isBn) "পিন সেট করার পর বায়োমেট্রিক চালু করুন" else "Enable after setting an app PIN",
+                            checked = settings.biometricUnlockEnabled,
+                            tag = "switch_biometric_unlock",
+                            onCheckedChange = { enabled ->
+                                if (!enabled) onSetBiometricUnlock(false)
+                                else onShowMessage(if (isBn) "বায়োমেট্রিক চালু করতে পুনরায় যাচাই প্রয়োজন।" else "Authenticate to enable biometric unlock.")
+                            }
+                        )
+                        Text(if (isBn) "অটো-লক সময়" else "Auto-lock timeout", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        SegmentedSelector(
+                            options = listOf(0, 15, 30, 60, 120, 300),
+                            selected = settings.autoLockTimeoutSeconds,
+                            labelProvider = { seconds -> when (seconds) {
+                                0 -> if (isBn) "তাৎক্ষণিক" else "Instant"
+                                else -> if (isBn) "${seconds / 60} মিনিট" else "${seconds / 60} min"
+                            } },
+                            tagPrefix = "auto_lock_timeout",
+                            onSelect = onSetAutoLockTimeout
+                        )
 
                         SettingsNavigationRow(
                             icon = Icons.Outlined.Download,

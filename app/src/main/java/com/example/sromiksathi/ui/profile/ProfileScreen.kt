@@ -45,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.sromiksathi.core.datastore.AppSettings
+import com.example.sromiksathi.core.datastore.FontSizePreference
 import com.example.sromiksathi.core.localization.AppLanguage
 import com.example.sromiksathi.core.localization.AppStrings
 import com.example.sromiksathi.core.localization.Formatters
@@ -88,6 +90,10 @@ fun ProfileScreen(
     onSetThemeMode: (ThemeMode) -> Unit,
     onUpdateReminders: (Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
     onSetAppLockPin: (String) -> Unit,
+    onSetFontSize: (FontSizePreference) -> Unit,
+    onSetFinancialPreferences: (Int, Int) -> Unit,
+    onSetNotificationDelivery: (Boolean, Boolean) -> Unit,
+    onSaveEmergencyContact: (String, String, String) -> Unit,
     onOpenOvertime: () -> Unit,
     onOpenBackupExport: () -> Unit,
     onShowMessage: (String) -> Unit,
@@ -108,6 +114,13 @@ fun ProfileScreen(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showEmergencyContactDialog by remember { mutableStateOf(false) }
+    var showActivityDialog by remember { mutableStateOf(false) }
+    var emergencyName by remember(settings.emergencyContactName) { mutableStateOf(settings.emergencyContactName) }
+    var emergencyRelation by remember(settings.emergencyContactRelation) { mutableStateOf(settings.emergencyContactRelation) }
+    var emergencyPhone by remember(settings.emergencyContactPhone) { mutableStateOf(settings.emergencyContactPhone) }
+    var salaryDayText by remember(settings.salaryPaymentDay) { mutableStateOf(settings.salaryPaymentDay.toString()) }
+    var monthStartText by remember(settings.financialMonthStartDay) { mutableStateOf(settings.financialMonthStartDay.toString()) }
 
     val notifPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -560,7 +573,87 @@ fun ProfileScreen(
                 }
             }
 
-            // 5. Help Card
+            // 5. Additional Profile & Settings
+            item {
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = cardBorder,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SectionLabel(if (isBn) "অতিরিক্ত সেটিংস" else "Additional Settings")
+                        Text(if (isBn) "লেখার আকার" else "Font size", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        SegmentedSelector(
+                            options = FontSizePreference.entries,
+                            selected = settings.fontSizePreference,
+                            labelProvider = {
+                                when (it) {
+                                    FontSizePreference.SMALL -> if (isBn) "ছোট" else "Small"
+                                    FontSizePreference.MEDIUM -> if (isBn) "মাঝারি" else "Medium"
+                                    FontSizePreference.LARGE -> if (isBn) "বড়" else "Large"
+                                }
+                            },
+                            tagPrefix = "font_size",
+                            onSelect = onSetFontSize
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                        SettingsSwitchRow(
+                            title = if (isBn) "নোটিফিকেশন সাউন্ড" else "Notification sound",
+                            subtitle = if (isBn) "রিমাইন্ডারে শব্দ ব্যবহার করুন" else "Play sound for reminders",
+                            checked = settings.notificationSoundEnabled,
+                            tag = "switch_notification_sound",
+                            onCheckedChange = { onSetNotificationDelivery(it, settings.notificationVibrationEnabled) }
+                        )
+                        SettingsSwitchRow(
+                            title = if (isBn) "ভাইব্রেশন" else "Vibration",
+                            subtitle = if (isBn) "নোটিফিকেশনে ভাইব্রেশন ব্যবহার করুন" else "Vibrate for reminders",
+                            checked = settings.notificationVibrationEnabled,
+                            tag = "switch_notification_vibration",
+                            onCheckedChange = { onSetNotificationDelivery(settings.notificationSoundEnabled, it) }
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                        Text(if (isBn) "আর্থিক পছন্দ" else "Financial preferences", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = salaryDayText, onValueChange = { salaryDayText = it.filter(Char::isDigit).take(2) },
+                                label = { Text(if (isBn) "বেতন প্রদানের দিন" else "Salary day") },
+                                modifier = Modifier.weight(1f), singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = monthStartText, onValueChange = { monthStartText = it.filter(Char::isDigit).take(2) },
+                                label = { Text(if (isBn) "মাস শুরুর দিন" else "Month starts") },
+                                modifier = Modifier.weight(1f), singleLine = true
+                            )
+                        }
+                        Button(onClick = {
+                            val salaryDay = salaryDayText.toIntOrNull()
+                            val monthDay = monthStartText.toIntOrNull()
+                            if (salaryDay in 1..31 && monthDay in 1..28) {
+                                onSetFinancialPreferences(salaryDay!!, monthDay!!)
+                                onShowMessage(if (isBn) "আর্থিক পছন্দ সংরক্ষিত হয়েছে।" else "Financial preferences saved.")
+                            } else onShowMessage(if (isBn) "বেতন দিন ১-৩১ এবং মাস শুরুর দিন ১-২৮ হতে হবে।" else "Enter salary day 1-31 and month start day 1-28.")
+                        }, modifier = Modifier.fillMaxWidth()) { Text(if (isBn) "আর্থিক পছন্দ সংরক্ষণ" else "Save financial preferences") }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.ChatBubbleOutline,
+                            title = if (isBn) "জরুরি যোগাযোগ" else "Emergency contact",
+                            subtitle = settings.emergencyContactPhone.ifBlank { if (isBn) "যোগাযোগের তথ্য যোগ করুন" else "Add contact details" },
+                            tag = "row_emergency_contact",
+                            onClick = { showEmergencyContactDialog = true }
+                        )
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.Schedule,
+                            title = if (isBn) "অ্যাকাউন্ট কার্যক্রম" else "Account activity",
+                            subtitle = if (isBn) "${settings.accountActivity.size}টি সাম্প্রতিক কার্যক্রম" else "${settings.accountActivity.size} recent activities",
+                            tag = "row_account_activity",
+                            onClick = { showActivityDialog = true }
+                        )
+                    }
+                }
+            }
+
+            // 6. Help Card
             item {
                 Card(
                     shape = RoundedCornerShape(22.dp),
@@ -750,6 +843,42 @@ fun ProfileScreen(
             language = language,
             onDismiss = { showAppLockDialog = false },
             onSavePin = onSetAppLockPin
+        )
+    }
+
+    if (showEmergencyContactDialog) {
+        AlertDialog(
+            onDismissRequest = { showEmergencyContactDialog = false },
+            title = { Text(if (isBn) "জরুরি যোগাযোগ" else "Emergency contact") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = emergencyName, onValueChange = { emergencyName = it }, label = { Text(if (isBn) "নাম" else "Name") }, singleLine = true)
+                    OutlinedTextField(value = emergencyRelation, onValueChange = { emergencyRelation = it }, label = { Text(if (isBn) "সম্পর্ক" else "Relationship") }, singleLine = true)
+                    OutlinedTextField(value = emergencyPhone, onValueChange = { emergencyPhone = it }, label = { Text(if (isBn) "ফোন নম্বর" else "Phone number") }, singleLine = true)
+                }
+            },
+            confirmButton = { TextButton(onClick = {
+                if (emergencyName.isNotBlank() && emergencyPhone.length >= 7) {
+                    onSaveEmergencyContact(emergencyName, emergencyRelation, emergencyPhone)
+                    showEmergencyContactDialog = false
+                } else onShowMessage(if (isBn) "নাম ও সঠিক ফোন নম্বর দিন।" else "Enter a name and valid phone number.")
+            }) { Text(if (isBn) "সংরক্ষণ" else "Save") } },
+            dismissButton = { TextButton(onClick = { showEmergencyContactDialog = false }) { Text(if (isBn) "বাতিল" else "Cancel") } }
+        )
+    }
+
+    if (showActivityDialog) {
+        AlertDialog(
+            onDismissRequest = { showActivityDialog = false },
+            title = { Text(if (isBn) "অ্যাকাউন্ট কার্যক্রম" else "Account activity") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (settings.accountActivity.isEmpty()) {
+                        Text(if (isBn) "এখনো কোনো কার্যক্রম রেকর্ড হয়নি।" else "No activity has been recorded yet.")
+                    } else settings.accountActivity.take(20).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showActivityDialog = false }) { Text(if (isBn) "বন্ধ করুন" else "Close") } }
         )
     }
 

@@ -654,6 +654,17 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onSetAppLockPin = { pin ->
                                     sessionUnlocked = true
                                     viewModel.setAppLockPin(pin)
+                                    viewModel.recordAccountActivity(if (pin.isBlank()) "App lock disabled" else "App lock PIN updated")
+                                },
+                                onSetFontSize = { viewModel.setFontSizePreference(it) },
+                                onSetFinancialPreferences = { salaryDay, monthStart ->
+                                    viewModel.setFinancialPreferences(salaryDay, monthStart)
+                                },
+                                onSetNotificationDelivery = { sound, vibration ->
+                                    viewModel.setNotificationDeliveryPreferences(sound, vibration)
+                                },
+                                onSaveEmergencyContact = { name, relation, phone ->
+                                    viewModel.saveEmergencyContact(name, relation, phone)
                                 },
                                 onOpenOvertime = {
                                     otPrefillDate = null

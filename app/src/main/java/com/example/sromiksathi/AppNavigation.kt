@@ -700,7 +700,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                             viewModel.setBiometricUnlockEnabled(true)
                                             viewModel.recordAccountActivity("Biometric unlock enabled")
                                         },
-                                        onError = { viewModel.showMessage(it) }
+                                        onError = { viewModel.postMessage(it) }
                                     )
                                 },
                                 onSetAutoLockTimeout = { viewModel.setAutoLockTimeout(it) },

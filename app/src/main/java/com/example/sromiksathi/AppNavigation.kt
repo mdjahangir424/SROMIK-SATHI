@@ -117,6 +117,8 @@ import com.example.sromiksathi.ui.hisab.SalaryCalculatorScreen
 import com.example.sromiksathi.ui.hisab.ShopCreditScreen
 import com.example.sromiksathi.ui.profile.AppLockGateScreen
 import com.example.sromiksathi.ui.profile.ProfileScreen
+import com.example.sromiksathi.ui.profile.ProfileSettingsHubScreen
+import com.example.sromiksathi.ui.profile.ProfileSettingsCategoryScreen
 import com.example.sromiksathi.ui.reports.ReportsScreen
 import com.example.sromiksathi.ui.viewmodel.MainDataBundle
 import com.example.sromiksathi.ui.viewmodel.MainViewModel
@@ -135,6 +137,8 @@ object Routes {
     const val HISAB = "hisab"
     const val REPORTS = "reports"
     const val PROFILE = "profile"
+    const val PROFILE_DETAILS = "profile_details"
+    const val SETTINGS_CATEGORY = "settings/{section}"
     const val OVERTIME = "overtime"
     const val SALARY_CALC = "salary_calc"
     const val SHOP_CREDIT = "shop_credit"
@@ -672,6 +676,58 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                         }
 
                         composable(Routes.PROFILE) {
+                            ProfileSettingsHubScreen(
+                                language = settings.language,
+                                profile = bundle.profile,
+                                onOpenProfile = { navController.navigate(Routes.PROFILE_DETAILS) },
+                                onOpenSection = { section -> navController.navigate("settings/$section") }
+                            )
+                        }
+
+                        composable(Routes.SETTINGS_CATEGORY) { entry ->
+                            val section = entry.arguments?.getString("section").orEmpty()
+                            ProfileSettingsCategoryScreen(
+                                section = section,
+                                settings = settings,
+                                profile = bundle.profile,
+                                language = settings.language,
+                                onBack = { navController.popBackStack() },
+                                onSetLanguage = { viewModel.setLanguage(it) },
+                                onSetTheme = { viewModel.setThemeMode(it) },
+                                onSetFontSize = { viewModel.setFontSizePreference(it) },
+                                onSetFinancialPreferences = { day, month -> viewModel.setFinancialPreferences(day, month) },
+                                onSetNotificationDelivery = { sound, vibration -> viewModel.setNotificationDeliveryPreferences(sound, vibration) },
+                                onUpdateReminders = { d, salary, shop, loan, lock ->
+                                    viewModel.updateReminderSettings(d, salary, shop, loan, lock)
+                                },
+                                onSaveEmergencyContact = { name, relation, phone -> viewModel.saveEmergencyContact(name, relation, phone) },
+                                onSetAppLockPin = { pin ->
+                                    sessionUnlocked = true
+                                    viewModel.setAppLockPin(pin)
+                                    if (pin.isBlank()) viewModel.setBiometricUnlockEnabled(false)
+                                    viewModel.recordAccountActivity(if (pin.isBlank()) "App lock disabled" else "App lock PIN updated")
+                                },
+                                onSetBiometric = { enabled ->
+                                    if (!enabled) viewModel.setBiometricUnlockEnabled(false)
+                                    else BiometricAuth.authenticate(
+                                        context = context,
+                                        title = "শ্রমিক সাথী",
+                                        subtitle = "Confirm to enable biometric unlock",
+                                        onSuccess = {
+                                            viewModel.setBiometricUnlockEnabled(true)
+                                            viewModel.recordAccountActivity("Biometric unlock enabled")
+                                        },
+                                        onError = { viewModel.postMessage(it) }
+                                    )
+                                },
+                                onSetAutoLock = { viewModel.setAutoLockTimeout(it) },
+                                onOpenBackup = { navController.navigate(Routes.REPORTS) },
+                                onOpenHistory = { navController.navigate(Routes.CALENDAR) },
+                                onShowMessage = { viewModel.postMessage(it) }
+                            )
+                        }
+
+                        composable(Routes.PROFILE_DETAILS) {
                             ProfileScreen(
                                 profile = bundle.profile,
                                 profileExistsInDb = summary.profileExistsInDb,

@@ -8,6 +8,7 @@ on:
       - master
       - feature/guest-mode-on-demand-google-signin
       - feature/home-google-signin-entry
+      - feature/finance-pro-ui
 
 jobs:
   build:

@@ -51,6 +51,11 @@ import com.example.sromiksathi.core.datastore.AppSettings
 import com.example.sromiksathi.core.datastore.FontSizePreference
 import com.example.sromiksathi.core.localization.AppLanguage
 import com.example.sromiksathi.data.model.WorkerProfile
+import com.example.sromiksathi.data.model.AttendanceRecord
+import com.example.sromiksathi.data.model.SalaryRecord
+import com.example.sromiksathi.data.model.AttendanceStatus
+import com.example.sromiksathi.data.model.PaymentStatus
+import com.example.sromiksathi.core.localization.Formatters
 import com.example.ui.theme.ThemeMode
 
 private data class ProfileMenuItem(val key: String, val bn: String, val en: String, val subtitleBn: String, val subtitleEn: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -64,15 +69,15 @@ fun ProfileSettingsHubScreen(
 ) {
     val bn = language == AppLanguage.BN
     val items = listOf(
-        ProfileMenuItem("personal", "Personal Information", "Personal Information", "ব্যক্তিগত তথ্য ও জরুরি যোগাযোগ", "Personal details and emergency contact", Icons.Filled.ContactEmergency),
-        ProfileMenuItem("preferences", "App Preferences", "App Preferences", "থিম, ভাষা ও লেখার আকার", "Theme, language and font size", Icons.Filled.Palette),
-        ProfileMenuItem("financial", "Financial Preferences", "Financial Preferences", "বেতন ও হিসাবের মাসের সেটিংস", "Salary and financial month settings", Icons.Filled.AccountBalanceWallet),
-        ProfileMenuItem("notifications", "Notifications", "Notifications", "রিমাইন্ডার, সাউন্ড ও ভাইব্রেশন", "Reminders, sound and vibration", Icons.Filled.Notifications),
-        ProfileMenuItem("security", "Security & App Lock", "Security & App Lock", "পিন, ফিঙ্গারপ্রিন্ট ও অটো-লক", "PIN, fingerprint and auto-lock", Icons.Filled.Fingerprint),
-        ProfileMenuItem("backup", "Backup & Data Management", "Backup & Data Management", "ব্যাকআপ, রিস্টোর ও রিপোর্ট এক্সপোর্ট", "Backup, restore and report exports", Icons.Filled.Backup),
-        ProfileMenuItem("history", "Attendance & Salary History", "Attendance & Salary History", "উপস্থিতি ও বেতনের রেকর্ড", "Attendance and salary records", Icons.Filled.CalendarMonth),
-        ProfileMenuItem("activity", "Account Activity", "Account Activity", "সাম্প্রতিক অ্যাকাউন্ট কার্যক্রম", "Recent account activity", Icons.Filled.History),
-        ProfileMenuItem("help", "Help & Support", "Help & Support", "সহায়তা, নির্দেশনা ও যোগাযোগ", "Guidance and contact", Icons.Filled.SupportAgent)
+        ProfileMenuItem("personal", "ব্যক্তিগত তথ্য", "Personal Information", "ব্যক্তিগত তথ্য ও জরুরি যোগাযোগ", "Personal details and emergency contact", Icons.Filled.ContactEmergency),
+        ProfileMenuItem("preferences", "অ্যাপ পছন্দ", "App Preferences", "থিম, ভাষা ও লেখার আকার", "Theme, language and font size", Icons.Filled.Palette),
+        ProfileMenuItem("financial", "আর্থিক পছন্দ", "Financial Preferences", "বেতন ও হিসাবের মাসের সেটিংস", "Salary and financial month settings", Icons.Filled.AccountBalanceWallet),
+        ProfileMenuItem("notifications", "নোটিফিকেশন", "Notifications", "রিমাইন্ডার, সাউন্ড ও ভাইব্রেশন", "Reminders, sound and vibration", Icons.Filled.Notifications),
+        ProfileMenuItem("security", "নিরাপত্তা ও অ্যাপ লক", "Security & App Lock", "পিন, ফিঙ্গারপ্রিন্ট ও অটো-লক", "PIN, fingerprint and auto-lock", Icons.Filled.Fingerprint),
+        ProfileMenuItem("backup", "ব্যাকআপ ও ডেটা ব্যবস্থাপনা", "Backup & Data Management", "ব্যাকআপ, রিস্টোর ও রিপোর্ট এক্সপোর্ট", "Backup, restore and report exports", Icons.Filled.Backup),
+        ProfileMenuItem("history", "উপস্থিতি ও বেতনের ইতিহাস", "Attendance & Salary History", "উপস্থিতি ও বেতনের রেকর্ড", "Attendance and salary records", Icons.Filled.CalendarMonth),
+        ProfileMenuItem("activity", "অ্যাকাউন্ট কার্যক্রম", "Account Activity", "সাম্প্রতিক অ্যাকাউন্ট কার্যক্রম", "Recent account activity", Icons.Filled.History),
+        ProfileMenuItem("help", "সাহায্য ও সাপোর্ট", "Help & Support", "সহায়তা, নির্দেশনা ও যোগাযোগ", "Guidance and contact", Icons.Filled.SupportAgent)
     )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -128,6 +133,8 @@ fun ProfileSettingsCategoryScreen(
     section: String,
     settings: AppSettings,
     profile: WorkerProfile?,
+    attendanceRecords: List<AttendanceRecord>,
+    salaryRecords: List<SalaryRecord>,
     language: AppLanguage,
     onBack: () -> Unit,
     onSetLanguage: (AppLanguage) -> Unit,
@@ -275,8 +282,18 @@ fun ProfileSettingsCategoryScreen(
                     item {
                         SettingsCard {
                             Text(if (bn) "উপস্থিতি ও বেতনের ইতিহাস" else "Attendance & salary history", fontWeight = FontWeight.Bold)
-                            Text(if (bn) "উপস্থিতির বিস্তারিত ক্যালেন্ডার বিভাগে এবং সংরক্ষিত বেতন ও রিপোর্ট Reports বিভাগে দেখুন।" else "View attendance details in Calendar and saved salary records in Reports.")
-                            Button(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ইতিহাস খুলুন" else "Open history") }
+                            Text(if (bn) "সাম্প্রতিক উপস্থিতির রেকর্ড" else "Recent attendance records", fontWeight = FontWeight.SemiBold)
+                            if (attendanceRecords.isEmpty()) Text(if (bn) "কোনো উপস্থিতির রেকর্ড নেই।" else "No attendance records yet.", style = MaterialTheme.typography.bodySmall)
+                            attendanceRecords.sortedByDescending { it.date }.take(15).forEach { record ->
+                                SettingsValue(record.date, AttendanceStatus.safeValueOf(record.status).let { if (bn) it.labelBn else it.labelEn })
+                            }
+                            HorizontalDivider()
+                            Text(if (bn) "বেতন রেকর্ড" else "Salary records", fontWeight = FontWeight.SemiBold)
+                            if (salaryRecords.isEmpty()) Text(if (bn) "কোনো বেতন রেকর্ড নেই।" else "No salary records yet.", style = MaterialTheme.typography.bodySmall)
+                            salaryRecords.sortedByDescending { it.monthKey }.take(15).forEach { record ->
+                                SettingsValue(record.monthKey, Formatters.formatTaka(if (record.actualSlipSalary > 0) record.actualSlipSalary else record.estimatedNetSalary, language) + " • " + PaymentStatus.safeValueOf(record.paymentStatus).let { if (bn) it.labelBn else it.labelEn })
+                            }
+                            Button(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ক্যালেন্ডার খুলুন" else "Open calendar") }
                         }
                     }
                 }

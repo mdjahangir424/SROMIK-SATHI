@@ -80,6 +80,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.example.sromiksathi.core.security.BiometricAuth
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -366,6 +370,25 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
 
     var otPrefillDate by remember { mutableStateOf<String?>(null) }
     var sessionUnlocked by remember(currentUserId) { mutableStateOf(false) }
+    var backgroundedAt by remember(currentUserId) { mutableStateOf<Long?>(null) }
+    DisposableEffect(currentUserId, settings.autoLockTimeoutSeconds, settings.appLockPinHash) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && settings.appLockPinHash.isNotBlank()) {
+                backgroundedAt = System.currentTimeMillis()
+            } else if (event == Lifecycle.Event.ON_START) {
+                val stoppedAt = backgroundedAt
+                if (stoppedAt != null && settings.appLockPinHash.isNotBlank()) {
+                    val timeoutMs = settings.autoLockTimeoutSeconds * 1000L
+                    if (timeoutMs == 0L || System.currentTimeMillis() - stoppedAt >= timeoutMs) {
+                        sessionUnlocked = false
+                    }
+                }
+                backgroundedAt = null
+            }
+        }
+        ProcessLifecycleOwner.get().lifecycle.addObserver(observer)
+        onDispose { ProcessLifecycleOwner.get().lifecycle.removeObserver(observer) }
+    }
     var showGoogleSignIn by remember { mutableStateOf(false) }
     var showNotificationDialog by remember { mutableStateOf(false) }
     var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -380,6 +403,16 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         AppLockGateScreen(
             storedPinHash = settings.appLockPinHash,
             language = settings.language,
+            biometricEnabled = settings.biometricUnlockEnabled,
+            onBiometricUnlock = { onError ->
+                BiometricAuth.authenticate(
+                    context = context,
+                    title = "শ্রমিক সাথী",
+                    subtitle = "Unlock with fingerprint",
+                    onSuccess = { sessionUnlocked = true },
+                    onError = onError
+                )
+            },
             onUnlocked = { sessionUnlocked = true },
             onSignOut = { AuthHelper.signOut(credentialManager, scope) }
         )
@@ -654,8 +687,23 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onSetAppLockPin = { pin ->
                                     sessionUnlocked = true
                                     viewModel.setAppLockPin(pin)
+                                    if (pin.isBlank()) viewModel.setBiometricUnlockEnabled(false)
                                     viewModel.recordAccountActivity(if (pin.isBlank()) "App lock disabled" else "App lock PIN updated")
                                 },
+                                onSetBiometricUnlock = { enabled ->
+                                    if (!enabled) viewModel.setBiometricUnlockEnabled(false)
+                                    else BiometricAuth.authenticate(
+                                        context = context,
+                                        title = "শ্রমিক সাথী",
+                                        subtitle = "Confirm to enable biometric unlock",
+                                        onSuccess = {
+                                            viewModel.setBiometricUnlockEnabled(true)
+                                            viewModel.recordAccountActivity("Biometric unlock enabled")
+                                        },
+                                        onError = { viewModel.showMessage(it) }
+                                    )
+                                },
+                                onSetAutoLockTimeout = { viewModel.setAutoLockTimeout(it) },
                                 onSetFontSize = { viewModel.setFontSizePreference(it) },
                                 onSetFinancialPreferences = { salaryDay, monthStart ->
                                     viewModel.setFinancialPreferences(salaryDay, monthStart)

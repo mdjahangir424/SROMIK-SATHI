@@ -1,5 +1,7 @@
 package com.example.sromiksathi.ui.profile
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sromiksathi.core.datastore.AppSettings
@@ -170,6 +173,24 @@ fun ProfileSettingsCategoryScreen(
     var emergencyRelation by remember(settings.emergencyContactRelation) { mutableStateOf(settings.emergencyContactRelation) }
     var emergencyPhone by remember(settings.emergencyContactPhone) { mutableStateOf(settings.emergencyContactPhone) }
     var showPinDialog by remember { mutableStateOf(false) }
+    var pendingCsv by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val csvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
+                    it.write("\uFEFF")
+                    it.write(pendingCsv)
+                } ?: error("Unable to open selected file")
+            }.onSuccess {
+                onShowMessage(if (bn) "Excel-সামঞ্জস্যপূর্ণ CSV ফাইল সেভ হয়েছে।" else "Excel-compatible CSV saved.")
+            }.onFailure {
+                onShowMessage(it.localizedMessage ?: "CSV export failed")
+            }
+        }
+    }
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(title) }, navigationIcon = {
@@ -274,8 +295,20 @@ fun ProfileSettingsCategoryScreen(
                     item {
                         SettingsCard {
                             Text(if (bn) "ডেটা ব্যাকআপ ও এক্সপোর্ট" else "Backup & exports", fontWeight = FontWeight.Bold)
-                            Text(if (bn) "JSON Backup ও Restore, বাংলা PDF রিপোর্ট এবং Excel-সামঞ্জস্যপূর্ণ এক্সপোর্ট Reports বিভাগে পাওয়া যাবে।" else "JSON backup and restore, Bengali PDF reports and Excel-compatible exports are available in Reports.")
-                            Button(onClick = onOpenBackup, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "Backup & Export খুলুন" else "Open Backup & Export") }
+                            Text(if (bn) "JSON Backup ও Restore এবং বাংলা PDF রিপোর্টের জন্য Reports খুলুন। উপস্থিতি ও বেতনের রেকর্ড CSV হিসেবে Excel-এ খোলা যাবে।" else "Open Reports for JSON backup/restore and Bengali PDF reports. Attendance and salary history can be exported as an Excel-compatible CSV.")
+                            Button(onClick = onOpenBackup, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "Backup & PDF Export খুলুন" else "Open Backup & PDF Export") }
+                            Button(onClick = {
+                                val rows = mutableListOf("Type,Date or Month,Status or Net Salary")
+                                attendanceRecords.sortedBy { it.date }.forEach { record ->
+                                    rows += listOf("Attendance", record.date, AttendanceStatus.safeValueOf(record.status).name).joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" }
+                                }
+                                salaryRecords.sortedBy { it.monthKey }.forEach { record ->
+                                    val amount = if (record.actualSlipSalary > 0) record.actualSlipSalary else record.estimatedNetSalary
+                                    rows += listOf("Salary", record.monthKey, amount.toString()).joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" }
+                                }
+                                pendingCsv = rows.joinToString("\\r\\n")
+                                csvLauncher.launch("sromik_sathi_history.csv")
+                            }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "Excel Export (CSV)" else "Export for Excel (CSV)") }
                         }
                     }
                 }

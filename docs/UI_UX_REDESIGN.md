@@ -45,14 +45,16 @@ This work is a presentation-layer redesign only. Do not modify:
 ## Current branch status
 Branch: `feature/finance-pro-ui`
 
-Completed in this initial implementation:
+Completed in the current implementation pass:
 - Premium blue finance light/dark palette
 - Refined Material 3 shape scale
 - Modal side drawer integrated alongside existing bottom navigation
 - Dashboard hierarchy refined with a greeting/name header, increased content rhythm, and premium hero/transaction card treatment
 - Existing dashboard data sources, callbacks, calculation values, and test tags retained
+- Hisab Hub, Income/Expense, Loans, Overtime, Salary Calculator, Shop Credit, Reports, Calendar, Profile, and Authentication screens received consistent spacing, card shape/elevation, and component-surface refinements
+- Existing screen parameters, actions, data models, route identifiers, and financial calculation code were not intentionally changed
 
 Remaining:
-- Complete per-screen visual redesign beyond the dashboard
+- Refine remaining screen-specific hierarchy and component layouts after device preview
 - Add/adjust UI regression coverage while preserving existing test tags
-- Run Android build and automated tests, then review PR before merge
+- Complete Android build and automated tests, then review PR before merge

@@ -109,8 +109,8 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 640.dp),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (isGuest) {
                 item {
@@ -211,6 +211,28 @@ fun DashboardScreen(
             }
 
             item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = if (language == AppLanguage.BN) "আসসালামু আলাইকুম" else "Welcome back",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = summary.profile?.fullName?.ifBlank { if (language == AppLanguage.BN) "শ্রমিক" else "Worker" }
+                            ?: if (language == AppLanguage.BN) "আপনার হিসাব এক নজরে" else "Your finances at a glance",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            item {
                 MonthSelectorBar(
                     monthKey = summary.selectedMonthKey,
                     language = language,
@@ -278,7 +300,7 @@ fun DashboardScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(28.dp))
                         .background(
                             Brush.linearGradient(
                                 colors = listOf(
@@ -288,7 +310,7 @@ fun DashboardScreen(
                             )
                         )
                         .clickable { onOpenSalaryCalculator() }
-                        .padding(20.dp)
+                        .padding(22.dp)
                         .testTag("hero_salary_card")
                 ) {
                     Column {
@@ -532,9 +554,9 @@ fun DashboardScreen(
             } else {
                 items(recentItems) { item ->
                     Card(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(

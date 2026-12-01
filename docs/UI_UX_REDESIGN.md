@@ -49,8 +49,10 @@ Completed in this initial implementation:
 - Premium blue finance light/dark palette
 - Refined Material 3 shape scale
 - Modal side drawer integrated alongside existing bottom navigation
+- Dashboard hierarchy refined with a greeting/name header, increased content rhythm, and premium hero/transaction card treatment
+- Existing dashboard data sources, callbacks, calculation values, and test tags retained
 
 Remaining:
-- Complete per-screen visual redesign
+- Complete per-screen visual redesign beyond the dashboard
 - Add/adjust UI regression coverage while preserving existing test tags
 - Run Android build and automated tests, then review PR before merge

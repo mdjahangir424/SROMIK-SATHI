@@ -25,6 +25,9 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Storefront
@@ -36,6 +39,7 @@ import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -114,6 +118,7 @@ import com.example.sromiksathi.ui.viewmodel.MainDataBundle
 import com.example.sromiksathi.ui.viewmodel.MainViewModel
 import com.example.sromiksathi.ui.viewmodel.UiState
 import com.example.ui.theme.SromikSathiTheme
+import com.example.ui.theme.ThemeMode
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -362,6 +367,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
     var otPrefillDate by remember { mutableStateOf<String?>(null) }
     var sessionUnlocked by remember(currentUserId) { mutableStateOf(false) }
     var showGoogleSignIn by remember { mutableStateOf(false) }
+    var showNotificationDialog by remember { mutableStateOf(false) }
     var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val requireGoogleAuth: (() -> Unit) -> Unit = { action ->
         if (Firebase.auth.currentUser?.isAnonymous == true) {
@@ -454,6 +460,24 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }, modifier = Modifier.testTag("open_navigation_drawer")) {
                             Icon(Icons.Filled.Menu, contentDescription = if (settings.language == AppLanguage.BN) "মেনু খুলুন" else "Open menu")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showNotificationDialog = true }, modifier = Modifier.testTag("dashboard_notifications_button")) {
+                            Icon(Icons.Filled.Notifications, contentDescription = if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications")
+                        }
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    viewModel.setThemeMode(if (settings.themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK)
+                                }
+                            },
+                            modifier = Modifier.testTag("dashboard_theme_toggle")
+                        ) {
+                            Icon(
+                                imageVector = if (settings.themeMode == ThemeMode.DARK) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                                contentDescription = if (settings.themeMode == ThemeMode.DARK) "Switch to light mode" else "Switch to dark mode"
+                            )
                         }
                     }
                 )
@@ -780,6 +804,35 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                 }
             }
         }
+    }
+
+    if (showNotificationDialog) {
+        AlertDialog(
+            onDismissRequest = { showNotificationDialog = false },
+            title = { Text(if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (settings.language == AppLanguage.BN)
+                        "বেতন, ওভারটাইম, দোকানের বাকি ও ধার-দেনার রিমাইন্ডার আপনার প্রোফাইল সেটিংস থেকে নিয়ন্ত্রণ করুন।"
+                        else "Manage salary, overtime, shop due and loan reminders from your profile settings.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNotificationDialog = false
+                    navController.navigate(Routes.PROFILE) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }) { Text(if (settings.language == AppLanguage.BN) "সেটিংস খুলুন" else "Manage") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNotificationDialog = false }) {
+                    Text(if (settings.language == AppLanguage.BN) "বন্ধ করুন" else "Close")
+                }
+            }
+        )
     }
 
     if (showGoogleSignIn) {

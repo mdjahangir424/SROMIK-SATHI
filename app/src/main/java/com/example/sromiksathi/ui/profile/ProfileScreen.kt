@@ -570,8 +570,7 @@ fun ProfileScreen(
                             checked = settings.biometricUnlockEnabled,
                             tag = "switch_biometric_unlock",
                             onCheckedChange = { enabled ->
-                                if (!enabled) onSetBiometricUnlock(false)
-                                else onShowMessage(if (isBn) "বায়োমেট্রিক চালু করতে পুনরায় যাচাই প্রয়োজন।" else "Authenticate to enable biometric unlock.")
+                                onSetBiometricUnlock(enabled)
                             }
                         )
                         Text(if (isBn) "অটো-লক সময়" else "Auto-lock timeout", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

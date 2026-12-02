@@ -275,18 +275,20 @@ fun DashboardScreen(
                     strings.unpaidSalaryBadge
                 }
 
+                val isLightTheme = MaterialTheme.colorScheme.isLight
+                val salaryCardGradient = if (isLightTheme) {
+                    listOf(Color(0xFF75B6FF), Color(0xFFB8D5F2))
+                } else {
+                    listOf(Color(0xFF1B3557), Color(0xFF243F65))
+                }
+                val salaryPrimaryText = if (isLightTheme) Color(0xFF17365D) else Color.White
+                val salarySecondaryText = if (isLightTheme) Color(0xFF294B70) else Color(0xFFC5D8F2)
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.secondary
-                                )
-                            )
-                        )
+                        .background(Brush.linearGradient(colors = salaryCardGradient))
                         .clickable { onOpenSalaryCalculator() }
                         .padding(22.dp)
                         .testTag("hero_salary_card")
@@ -306,25 +308,25 @@ fun DashboardScreen(
                                         "আসসালামু আলাইকুম, ওয়েলকাম"
                                     else "Assalamu Alaikum, Welcome",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = Color.White.copy(alpha = 0.9f)
+                                    color = salarySecondaryText
                                 )
                                 Text(
                                     text = summary.profile?.fullName?.ifBlank { "শ্রমিক" } ?: "শ্রমিক",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White,
+                                    color = salaryPrimaryText,
                                     softWrap = true
                                 )
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = Color.White.copy(alpha = 0.2f)
+                                color = if (isLightTheme) Color(0xFF17365D).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.12f)
                             ) {
                                 Text(
                                     text = statusBadge,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
+                                    color = salaryPrimaryText,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
@@ -334,13 +336,13 @@ fun DashboardScreen(
                         Text(
                             text = strings.estimatedSalary,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.85f)
+                            color = salarySecondaryText
                         )
                         Text(
                             text = Formatters.formatTaka(summary.estimatedMonthlySalary, language),
                             style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = salaryPrimaryText
                         )
 
                         Spacer(modifier = Modifier.height(14.dp))
@@ -352,26 +354,26 @@ fun DashboardScreen(
                                 Text(
                                     text = strings.confirmedSalary,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.8f)
+                                    color = salarySecondaryText
                                 )
                                 Text(
                                     text = Formatters.formatTaka(summary.confirmedPaidSalary, language),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = salaryPrimaryText
                                 )
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
                                     text = strings.estimatedBalance,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.8f)
+                                    color = salarySecondaryText
                                 )
                                 Text(
                                     text = Formatters.formatTaka(summary.estimatedAvailableBalance, language),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = salaryPrimaryText
                                 )
                             }
                         }

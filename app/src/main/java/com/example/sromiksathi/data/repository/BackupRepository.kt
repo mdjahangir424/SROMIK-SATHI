@@ -46,6 +46,7 @@ object BackupJsonCodec {
         "loan_transactions",
         "income_records",
         "expense_records",
+        "notification_history",
         "notifications"
     )
 
@@ -645,6 +646,21 @@ object BackupJsonCodec {
                 )
                 (map["notes"] as? String)?.trim()?.take(300)?.let { out["notes"] = it }
                 out
+            }
+            "notification_history" -> {
+                val title = (map["title"] as? String)?.trim().orEmpty()
+                val body = (map["body"] as? String)?.trim().orEmpty()
+                val kind = (map["kind"] as? String)?.trim().orEmpty()
+                val timestamp = (map["timestamp"] as? Number)?.toLong() ?: return null
+                if (title.isBlank() || kind.isBlank() || timestamp < 0L) return null
+                mutableMapOf<String, Any>(
+                    "userId" to targetUid,
+                    "title" to title.take(150),
+                    "body" to body.take(1000),
+                    "kind" to kind.take(60),
+                    "timestamp" to timestamp,
+                    "isRead" to ((map["isRead"] as? Boolean) ?: false)
+                )
             }
             "notifications" -> {
                 val reminderType = (map["reminderType"] as? String)?.trim().orEmpty()

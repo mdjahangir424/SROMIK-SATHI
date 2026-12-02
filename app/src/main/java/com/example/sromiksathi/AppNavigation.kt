@@ -120,6 +120,7 @@ import com.example.sromiksathi.ui.hisab.OvertimeScreen
 import com.example.sromiksathi.ui.hisab.SalaryCalculatorScreen
 import com.example.sromiksathi.ui.hisab.ShopCreditScreen
 import com.example.sromiksathi.ui.profile.AppLockGateScreen
+import com.example.sromiksathi.ui.profile.AboutScreen
 import com.example.sromiksathi.ui.profile.ProfileScreen
 import com.example.sromiksathi.ui.profile.ProfileSettingsHubScreen
 import com.example.sromiksathi.ui.profile.ProfileSettingsCategoryScreen

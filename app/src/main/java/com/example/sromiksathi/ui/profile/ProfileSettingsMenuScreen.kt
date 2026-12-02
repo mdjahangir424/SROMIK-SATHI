@@ -360,8 +360,8 @@ fun ProfileSettingsCategoryScreen(
                                 Triple("privacy", if (bn) "গোপনীয়তা নীতি" else "Privacy Policy", if (bn) "কোন তথ্য কীভাবে ব্যবহার ও সংরক্ষণ করা হয়" else "How your information is used and stored"),
                                 Triple("delete-account", if (bn) "অ্যাকাউন্ট ও ডেটা মুছে ফেলুন" else "Delete Account & Data", if (bn) "অ্যাকাউন্ট এবং সংরক্ষিত তথ্য মুছে ফেলার নিয়ম" else "How to delete your account and stored data"),
                                 Triple("terms", if (bn) "ব্যবহারের শর্তাবলি" else "Terms & Conditions", if (bn) "অ্যাপ ব্যবহারের নিয়ম ও দায়িত্ব" else "Rules and responsibilities when using the app"),
-                                Triple("disclaimer", if (bn) "দায়বদ্ধতা-সীমা ও সতর্কীকরণ" else "Disclaimer", if (bn) "হিসাব, তথ্য ও সেবার সীমাবদ্ধতা" else "Limitations of calculations, information and service")
-                                ,Triple("about", if (bn) "অ্যাপ ভার্সন ও তথ্য" else "App Version & Info", if (bn) "বর্তমান ভার্সন ও বিল্ড নম্বর দেখুন" else "View the current version and build number")
+                                Triple("disclaimer", if (bn) "দায়বদ্ধতা-সীমা ও সতর্কীকরণ" else "Disclaimer", if (bn) "হিসাব, তথ্য ও সেবার সীমাবদ্ধতা" else "Limitations of calculations, information and service"),
+                                Triple("about", if (bn) "অ্যাপ ভার্সন ও তথ্য" else "App Version & Info", if (bn) "বর্তমান ভার্সন ও বিল্ড নম্বর দেখুন" else "View the current version and build number")
                             )
                             legalItems.forEach { (document, title, subtitle) ->
                                 Card(

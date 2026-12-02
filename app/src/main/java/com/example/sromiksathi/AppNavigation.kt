@@ -758,6 +758,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onSetAutoLock = { viewModel.setAutoLockTimeout(it) },
                                 onOpenBackup = { navController.navigate(Routes.REPORTS) },
                                 onOpenHistory = { navController.navigate(Routes.CALENDAR) },
+                                onEditProfile = { navController.navigate(Routes.PROFILE_DETAILS) },
                                 onShowMessage = { viewModel.postMessage(it) }
                             )
                         }
@@ -824,7 +825,8 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                             scope.launch { AuthHelper.clearCredentialStateOnly(credentialManager) }
                                         }
                                     }
-                                }
+                                },
+                                showSettingsSections = false
                             )
                         }
 

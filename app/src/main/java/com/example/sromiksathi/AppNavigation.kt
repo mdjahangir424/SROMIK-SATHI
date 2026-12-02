@@ -71,7 +71,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -448,6 +450,21 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         Triple(Routes.PROFILE, if (settings.language == AppLanguage.BN) "প্রোফাইল ও সেটিংস" else "Profile & Settings", Icons.Filled.Person)
     )
 
+    // Color accents follow the dashboard's income/expense/finance palette.
+    val drawerIconColors = listOf(
+        Color(0xFF2563EB), // Dashboard - blue
+        Color(0xFF8B5CF6), // Calendar - violet
+        Color(0xFF0D9488), // Hisab Hub - teal
+        Color(0xFFF59E0B), // Overtime - amber
+        Color(0xFF6366F1), // Salary Calculator - indigo
+        Color(0xFF10B981), // Income & Expense - emerald
+        Color(0xFF3B82F6), // Shop Credit - blue
+        Color(0xFF14B8A6), // Money Lent - teal
+        Color(0xFFF97316), // Money Borrowed - orange
+        Color(0xFF64748B), // Reports - slate
+        Color(0xFFEC4899)  // Profile - pink
+    )
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = true,
@@ -461,10 +478,26 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                drawerDestinations.forEach { destination ->
+                drawerDestinations.forEachIndexed { index, destination ->
+                    val iconColor = drawerIconColors[index % drawerIconColors.size]
                     NavigationDrawerItem(
                         label = { Text(destination.second) },
-                        icon = { Icon(destination.third, contentDescription = destination.second) },
+                        icon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(iconColor.copy(alpha = 0.13f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    destination.third,
+                                    contentDescription = destination.second,
+                                    tint = iconColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        },
                         selected = currentRoute == destination.first,
                         onClick = {
                             scope.launch {

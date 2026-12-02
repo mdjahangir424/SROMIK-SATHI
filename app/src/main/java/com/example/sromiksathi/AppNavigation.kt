@@ -123,6 +123,8 @@ import com.example.sromiksathi.ui.profile.ProfileScreen
 import com.example.sromiksathi.ui.profile.ProfileSettingsHubScreen
 import com.example.sromiksathi.ui.profile.ProfileSettingsCategoryScreen
 import com.example.sromiksathi.ui.reports.ReportsScreen
+import com.example.sromiksathi.notifications.NotificationCenterScreen
+import com.example.sromiksathi.notifications.NotificationHistoryRepository
 import com.example.sromiksathi.ui.viewmodel.MainDataBundle
 import com.example.sromiksathi.ui.viewmodel.MainViewModel
 import com.example.sromiksathi.ui.viewmodel.UiState
@@ -149,6 +151,7 @@ object Routes {
     const val BORROWED = "borrowed"
     const val INCOME = "income"
     const val EXPENSE = "expense"
+    const val NOTIFICATIONS = "notifications"
 }
 
 private data class BottomNavTab(
@@ -361,6 +364,8 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
     val selectedMonthKey by viewModel.selectedMonthKey.collectAsStateWithLifecycle()
     val wageStructures by viewModel.wageStructures.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val notificationRepository = remember(context, currentUserId) { NotificationHistoryRepository(context.applicationContext) }
+    val notificationItems by notificationRepository.notifications.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val strings = StringsProvider.get(settings.language)
     val navController = rememberNavController()
@@ -397,7 +402,6 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         onDispose { ProcessLifecycleOwner.get().lifecycle.removeObserver(observer) }
     }
     var showGoogleSignIn by remember { mutableStateOf(false) }
-    var showNotificationDialog by remember { mutableStateOf(false) }
     var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val requireGoogleAuth: (() -> Unit) -> Unit = { action ->
         if (Firebase.auth.currentUser?.isAnonymous == true) {
@@ -534,7 +538,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                         }
                     },
                     actions = {
-                        IconButton(onClick = { showNotificationDialog = true }, modifier = Modifier.testTag("dashboard_notifications_button")) {
+                        IconButton(onClick = { navController.navigate(Routes.NOTIFICATIONS) { launchSingleTop = true } }, modifier = Modifier.testTag("dashboard_notifications_button")) {
                             Icon(Icons.Filled.Notifications, contentDescription = if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications")
                         }
                         IconButton(
@@ -707,6 +711,10 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 },
                                 onMessage = { viewModel.postMessage(it) }
                             )
+                        }
+
+                        composable(Routes.NOTIFICATIONS) {
+                            NotificationCenterScreen(notifications = notificationItems, language = settings.language, onBack = { navController.popBackStack() }, onMarkAllRead = { scope.launch { notificationRepository.markAllRead() } }, onMarkRead = { id -> scope.launch { notificationRepository.markRead(id) } }, onDelete = { id -> scope.launch { notificationRepository.delete(id) } }, onClearRead = { scope.launch { notificationRepository.clearRead() } })
                         }
 
                         composable(Routes.PROFILE) {
@@ -957,55 +965,6 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                 }
             }
         }
-    }
-
-    if (showNotificationDialog) {
-        AlertDialog(
-            onDismissRequest = { showNotificationDialog = false },
-            title = { Text(if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (settings.language == AppLanguage.BN) "আপনার রিমাইন্ডারগুলোর অবস্থা" else "Your reminder status")
-                    val reminderItems = listOf(
-                        (if (settings.language == AppLanguage.BN) "দৈনিক ওভারটাইম" else "Daily overtime") to settings.dailyOtReminderEnabled,
-                        (if (settings.language == AppLanguage.BN) "বেতনের রিমাইন্ডার" else "Salary reminder") to settings.salaryReminderEnabled,
-                        (if (settings.language == AppLanguage.BN) "দোকানের বাকি" else "Shop due") to settings.shopDueReminderEnabled,
-                        (if (settings.language == AppLanguage.BN) "ধার-দেনার রিমাইন্ডার" else "Loan reminder") to settings.loanDueReminderEnabled
-                    )
-                    reminderItems.forEach { (label, enabled) ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(label, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                if (settings.language == AppLanguage.BN) (if (enabled) "চালু" else "বন্ধ")
-                                else (if (enabled) "On" else "Off"),
-                                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showNotificationDialog = false
-                    navController.navigate(Routes.PROFILE) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }) { Text(if (settings.language == AppLanguage.BN) "সেটিংস খুলুন" else "Manage") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showNotificationDialog = false }) {
-                    Text(if (settings.language == AppLanguage.BN) "বন্ধ করুন" else "Close")
-                }
-            }
-        )
     }
 
     if (showGoogleSignIn) {

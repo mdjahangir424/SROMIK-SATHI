@@ -539,7 +539,17 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                     },
                     actions = {
                         IconButton(onClick = { navController.navigate(Routes.NOTIFICATIONS) { launchSingleTop = true } }, modifier = Modifier.testTag("dashboard_notifications_button")) {
-                            Icon(Icons.Filled.Notifications, contentDescription = if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications")
+                            Box {
+                                Icon(Icons.Filled.Notifications, contentDescription = if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications")
+                                val unreadCount = notificationItems.count { !it.isRead }
+                                if (unreadCount > 0) {
+                                    Surface(color = MaterialTheme.colorScheme.error, shape = RoundedCornerShape(50), modifier = Modifier.align(Alignment.TopEnd).size(17.dp)) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(text = if (unreadCount > 9) "9+" else unreadCount.toString(), color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                            }
                         }
                         IconButton(
                             onClick = {

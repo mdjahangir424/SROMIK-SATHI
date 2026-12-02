@@ -82,7 +82,8 @@ fun ProfileSettingsHubScreen(
         ProfileMenuItem("backup", "ব্যাকআপ ও ডেটা ব্যবস্থাপনা", "Backup & Data Management", "ব্যাকআপ, রিস্টোর ও রিপোর্ট এক্সপোর্ট", "Backup, restore and report exports", Icons.Filled.Backup),
         ProfileMenuItem("history", "উপস্থিতি ও বেতনের ইতিহাস", "Attendance & Salary History", "উপস্থিতি ও বেতনের রেকর্ড", "Attendance and salary records", Icons.Filled.CalendarMonth),
         ProfileMenuItem("activity", "অ্যাকাউন্ট কার্যক্রম", "Account Activity", "সাম্প্রতিক অ্যাকাউন্ট কার্যক্রম", "Recent account activity", Icons.Filled.History),
-        ProfileMenuItem("help", "সাহায্য ও সাপোর্ট", "Help & Support", "সহায়তা, নির্দেশনা ও যোগাযোগ", "Guidance and contact", Icons.Filled.SupportAgent)
+        ProfileMenuItem("help", "সাহায্য ও সাপোর্ট", "Help & Support", "সহায়তা, নির্দেশনা ও যোগাযোগ", "Guidance and contact", Icons.Filled.SupportAgent),
+        ProfileMenuItem("legal", "আইনি তথ্য ও অ্যাপ সম্পর্কে", "Legal & About", "গোপনীয়তা, শর্তাবলি ও ডেটা মুছে ফেলার তথ্য", "Privacy, terms and data deletion information", Icons.Filled.Badge)
     )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -154,6 +155,7 @@ fun ProfileSettingsCategoryScreen(
     onSetAutoLock: (Int) -> Unit,
     onOpenBackup: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenLegalDocument: (String) -> Unit,
     onEditProfile: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
@@ -167,6 +169,7 @@ fun ProfileSettingsCategoryScreen(
         "backup" -> if (bn) "ব্যাকআপ ও ডেটা ব্যবস্থাপনা" else "Backup & Data Management"
         "history" -> if (bn) "উপস্থিতি ও বেতনের ইতিহাস" else "Attendance & Salary History"
         "activity" -> if (bn) "অ্যাকাউন্ট কার্যক্রম" else "Account Activity"
+        "legal" -> if (bn) "আইনি তথ্য ও অ্যাপ সম্পর্কে" else "Legal & About"
         else -> if (bn) "সাহায্য ও সাপোর্ট" else "Help & Support"
     }
     var salaryDay by remember(settings.salaryPaymentDay) { mutableStateOf(settings.salaryPaymentDay.toString()) }
@@ -345,6 +348,36 @@ fun ProfileSettingsCategoryScreen(
                             Text(if (bn) "সাম্প্রতিক কার্যক্রম" else "Recent activity", fontWeight = FontWeight.Bold)
                             if (settings.accountActivity.isEmpty()) Text(if (bn) "এখনো কোনো কার্যক্রম রেকর্ড হয়নি।" else "No activity recorded yet.")
                             settings.accountActivity.take(50).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }
+                }
+                "legal" -> {
+                    item {
+                        SettingsCard {
+                            Text(if (bn) "নীতিমালা ও আইনি তথ্য" else "Policies & legal information", fontWeight = FontWeight.Bold)
+                            Text(if (bn) "শ্রমিক সাথী ব্যবহারের নীতিমালা, শর্তাবলি এবং আপনার ডেটা নিয়ন্ত্রণের তথ্য পড়ুন।" else "Read the policies, terms and information about controlling your data in Sromik Sathi.")
+                            val legalItems = listOf(
+                                Triple("privacy", if (bn) "গোপনীয়তা নীতি" else "Privacy Policy", if (bn) "কোন তথ্য কীভাবে ব্যবহার ও সংরক্ষণ করা হয়" else "How your information is used and stored"),
+                                Triple("delete-account", if (bn) "অ্যাকাউন্ট ও ডেটা মুছে ফেলুন" else "Delete Account & Data", if (bn) "অ্যাকাউন্ট এবং সংরক্ষিত তথ্য মুছে ফেলার নিয়ম" else "How to delete your account and stored data"),
+                                Triple("terms", if (bn) "ব্যবহারের শর্তাবলি" else "Terms & Conditions", if (bn) "অ্যাপ ব্যবহারের নিয়ম ও দায়িত্ব" else "Rules and responsibilities when using the app"),
+                                Triple("disclaimer", if (bn) "দায়বদ্ধতা-সীমা ও সতর্কীকরণ" else "Disclaimer", if (bn) "হিসাব, তথ্য ও সেবার সীমাবদ্ধতা" else "Limitations of calculations, information and service")
+                            )
+                            legalItems.forEach { (document, title, subtitle) ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().clickable { onOpenLegalDocument(document) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                ) {
+                                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Icon(Icons.Filled.Badge, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(title, fontWeight = FontWeight.SemiBold)
+                                            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
                         }
                     }
                 }

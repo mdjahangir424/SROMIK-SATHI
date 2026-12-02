@@ -15,6 +15,8 @@
 
 > **Project status:** Active development
 
+> **Current app version:** `1.1.0` (Version Code / Build: `2`)
+
 ## ✨ প্রধান ফিচার
 
 - **ড্যাশবোর্ড:** মাসভিত্তিক কাজ ও হিসাবের সারসংক্ষেপ।
@@ -33,6 +35,7 @@
 - **Google Sign-In ও Guest Mode:** গেস্ট হিসেবে ব্যবহার শুরু এবং Google অ্যাকাউন্ট দিয়ে সাইন-ইন।
 - **বাংলা ও English:** ভাষা পরিবর্তনের সুবিধা।
 - **Light ও Dark Theme:** পছন্দ অনুযায়ী অ্যাপের থিম পরিবর্তন।
+- **About:** App Drawer-এর Profile & Settings-এর নিচে About স্ক্রিন থেকে অ্যাপের পরিচিতি, Version Name ও Build Number দেখা যায়।
 
 *ফিচার ও স্ক্রিনের বিন্যাস ডেভেলপমেন্টের সঙ্গে পরিবর্তিত হতে পারে।*
 
@@ -52,6 +55,12 @@
 | Background reminders | Android AlarmManager and NotificationManager |
 | Asynchronous work | Kotlin Coroutines and Flow |
 | Build system | Gradle Kotlin DSL |
+
+## 📱 App version
+
+- Current release line: **1.1.0 (Build 2)**.
+- Version details are read from Android `BuildConfig`, so the About screen reflects the version configured for each build.
+- The About destination is available in the navigation drawer directly below **Profile & Settings**.
 
 ## 📁 Project structure
 

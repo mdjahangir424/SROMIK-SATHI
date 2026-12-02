@@ -1,4 +1,4 @@
-package com.example.sromiksathi
+package com.example.sromiksathi.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

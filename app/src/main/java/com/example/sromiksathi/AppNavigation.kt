@@ -364,8 +364,17 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
     val selectedMonthKey by viewModel.selectedMonthKey.collectAsStateWithLifecycle()
     val wageStructures by viewModel.wageStructures.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
-    val notificationRepository = remember(context, currentUserId) { NotificationHistoryRepository(context.applicationContext) }
+    val notificationRepository = remember(context, currentUserId) { NotificationHistoryRepository(context.applicationContext, currentUserId, FirebaseFirestore.getInstance(databaseId)) }
     val notificationItems by notificationRepository.notifications.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    LaunchedEffect(notificationRepository, currentUserId) {
+        if (notificationRepository.cloudSyncEnabled) {
+            runCatching { notificationRepository.uploadLocalHistory() }
+            notificationRepository.observeCloudHistory().collect { cloudItems ->
+                notificationRepository.replaceWithCloudSnapshot(cloudItems)
+            }
+        }
+    }
 
     val strings = StringsProvider.get(settings.language)
     val navController = rememberNavController()
@@ -724,7 +733,25 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                         }
 
                         composable(Routes.NOTIFICATIONS) {
-                            NotificationCenterScreen(notifications = notificationItems, language = settings.language, onBack = { navController.popBackStack() }, onMarkAllRead = { scope.launch { notificationRepository.markAllRead() } }, onMarkRead = { id -> scope.launch { notificationRepository.markRead(id) } }, onDelete = { id -> scope.launch { notificationRepository.delete(id) } }, onClearRead = { scope.launch { notificationRepository.clearRead() } })
+                            NotificationCenterScreen(
+                                notifications = notificationItems,
+                                language = settings.language,
+                                onBack = { navController.popBackStack() },
+                                onOpen = { item ->
+                                    scope.launch { notificationRepository.markRead(item.id) }
+                                    val destination = when (item.kind) {
+                                        "DAILY_OT" -> Routes.OVERTIME
+                                        "SALARY" -> Routes.SALARY_CALC
+                                        "DUES" -> Routes.HISAB
+                                        else -> Routes.HOME
+                                    }
+                                    navController.navigate(destination) { launchSingleTop = true }
+                                },
+                                onMarkAllRead = { scope.launch { notificationRepository.markAllRead() } },
+                                onMarkRead = { id -> scope.launch { notificationRepository.markRead(id) } },
+                                onDelete = { id -> scope.launch { notificationRepository.delete(id) } },
+                                onClearRead = { scope.launch { notificationRepository.clearRead() } }
+                            )
                         }
 
                         composable(Routes.PROFILE) {

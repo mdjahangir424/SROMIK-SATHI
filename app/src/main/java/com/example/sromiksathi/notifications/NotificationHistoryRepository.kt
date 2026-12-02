@@ -38,7 +38,7 @@ class NotificationHistoryRepository(
     ),
     private val auth: FirebaseAuth = Firebase.auth
 ) {
-    private val historyKey = stringPreferencesKey("items")
+    private val historyKey = stringPreferencesKey("items_${userId ?: "guest"}")
     private val localStore = context.applicationContext.notificationStore
     private val cloudCollection
         get() = userId?.let { db.collection("users").document(it).collection(CLOUD_COLLECTION) }

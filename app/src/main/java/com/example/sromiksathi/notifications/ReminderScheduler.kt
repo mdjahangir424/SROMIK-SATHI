@@ -26,6 +26,14 @@ class ReminderReceiver : BroadcastReceiver() {
         val kind = intent.getStringExtra(EXTRA_KIND)
             ?.let { name -> ReminderPlanner.Kind.entries.firstOrNull { it.name == name } }
         val notifId = kind?.notificationId ?: intent.getIntExtra(EXTRA_ID, 1001)
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                NotificationHistoryRepository(context.applicationContext).add(title, body, kind?.name ?: "CUSTOM")
+            } finally {
+                pendingResult.finish()
+            }
+        }
         ReminderScheduler.showNotificationNow(context, notifId, title, body)
         if (kind != null) {
             val salaryDay = intent.getIntExtra(EXTRA_SALARY_DAY, 1)

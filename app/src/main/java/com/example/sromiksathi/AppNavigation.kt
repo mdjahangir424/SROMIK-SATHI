@@ -488,7 +488,9 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        gesturesEnabled = true,
+        // Legal WebView pages need edge swipes for reliable scrolling; prevent the
+        // global drawer gesture from intercepting touches that begin at the left edge.
+        gesturesEnabled = currentRoute != Routes.LEGAL_DOCUMENT,
         drawerContent = {
             ModalDrawerSheet {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp)) {

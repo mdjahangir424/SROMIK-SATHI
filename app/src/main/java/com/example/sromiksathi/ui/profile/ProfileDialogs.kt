@@ -542,6 +542,8 @@ fun FeedbackDialog(
 fun AppLockGateScreen(
     storedPinHash: String,
     language: AppLanguage,
+    biometricEnabled: Boolean = false,
+    onBiometricUnlock: ((String) -> Unit) -> Unit = {},
     onUnlocked: () -> Unit,
     onSignOut: () -> Unit
 ) {
@@ -613,6 +615,14 @@ fun AppLockGateScreen(
                     )
                     if (error.isNotBlank()) {
                         Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (biometricEnabled) {
+                        OutlinedButton(
+                            onClick = { onBiometricUnlock { error = it } },
+                            modifier = Modifier.fillMaxWidth().testTag("app_lock_biometric_btn")
+                        ) {
+                            Text(if (isBn) "ফিঙ্গারপ্রিন্ট দিয়ে আনলক" else "Unlock with fingerprint")
+                        }
                     }
                     Button(
                         onClick = {

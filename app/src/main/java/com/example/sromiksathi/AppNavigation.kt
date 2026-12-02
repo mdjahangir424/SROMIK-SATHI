@@ -1,5 +1,6 @@
 package com.example.sromiksathi
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,12 +25,22 @@ import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,6 +50,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -55,7 +72,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -64,6 +83,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.example.sromiksathi.core.security.BiometricAuth
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -97,11 +120,14 @@ import com.example.sromiksathi.ui.hisab.SalaryCalculatorScreen
 import com.example.sromiksathi.ui.hisab.ShopCreditScreen
 import com.example.sromiksathi.ui.profile.AppLockGateScreen
 import com.example.sromiksathi.ui.profile.ProfileScreen
+import com.example.sromiksathi.ui.profile.ProfileSettingsHubScreen
+import com.example.sromiksathi.ui.profile.ProfileSettingsCategoryScreen
 import com.example.sromiksathi.ui.reports.ReportsScreen
 import com.example.sromiksathi.ui.viewmodel.MainDataBundle
 import com.example.sromiksathi.ui.viewmodel.MainViewModel
 import com.example.sromiksathi.ui.viewmodel.UiState
 import com.example.ui.theme.SromikSathiTheme
+import com.example.ui.theme.ThemeMode
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -114,6 +140,8 @@ object Routes {
     const val HISAB = "hisab"
     const val REPORTS = "reports"
     const val PROFILE = "profile"
+    const val PROFILE_DETAILS = "profile_details"
+    const val SETTINGS_CATEGORY = "settings/{section}"
     const val OVERTIME = "overtime"
     const val SALARY_CALC = "salary_calc"
     const val SHOP_CREDIT = "shop_credit"
@@ -304,6 +332,7 @@ private fun FirebaseConfigErrorScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) {
     val context = LocalContext.current
@@ -348,7 +377,27 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
 
     var otPrefillDate by remember { mutableStateOf<String?>(null) }
     var sessionUnlocked by remember(currentUserId) { mutableStateOf(false) }
+    var backgroundedAt by remember(currentUserId) { mutableStateOf<Long?>(null) }
+    DisposableEffect(currentUserId, settings.autoLockTimeoutSeconds, settings.appLockPinHash) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && settings.appLockPinHash.isNotBlank()) {
+                backgroundedAt = System.currentTimeMillis()
+            } else if (event == Lifecycle.Event.ON_START) {
+                val stoppedAt = backgroundedAt
+                if (stoppedAt != null && settings.appLockPinHash.isNotBlank()) {
+                    val timeoutMs = settings.autoLockTimeoutSeconds * 1000L
+                    if (timeoutMs == 0L || System.currentTimeMillis() - stoppedAt >= timeoutMs) {
+                        sessionUnlocked = false
+                    }
+                }
+                backgroundedAt = null
+            }
+        }
+        ProcessLifecycleOwner.get().lifecycle.addObserver(observer)
+        onDispose { ProcessLifecycleOwner.get().lifecycle.removeObserver(observer) }
+    }
     var showGoogleSignIn by remember { mutableStateOf(false) }
+    var showNotificationDialog by remember { mutableStateOf(false) }
     var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val requireGoogleAuth: (() -> Unit) -> Unit = { action ->
         if (Firebase.auth.currentUser?.isAnonymous == true) {
@@ -361,6 +410,16 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         AppLockGateScreen(
             storedPinHash = settings.appLockPinHash,
             language = settings.language,
+            biometricEnabled = settings.biometricUnlockEnabled,
+            onBiometricUnlock = { onError ->
+                BiometricAuth.authenticate(
+                    context = context,
+                    title = "শ্রমিক সাথী",
+                    subtitle = "Unlock with fingerprint",
+                    onSuccess = { sessionUnlocked = true },
+                    onError = onError
+                )
+            },
             onUnlocked = { sessionUnlocked = true },
             onSignOut = { AuthHelper.signOut(credentialManager, scope) }
         )
@@ -377,9 +436,124 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
 
     val showBottomBar = currentRoute in bottomTabs.map { it.route }
 
+    val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
+    val drawerDestinations = listOf(
+        Triple(Routes.HOME, if (settings.language == AppLanguage.BN) "ড্যাশবোর্ড" else "Dashboard", Icons.Filled.Home),
+        Triple(Routes.CALENDAR, if (settings.language == AppLanguage.BN) "ক্যালেন্ডার" else "Calendar", Icons.Filled.CalendarMonth),
+        Triple(Routes.HISAB, if (settings.language == AppLanguage.BN) "হিসাব হাব" else "Hisab Hub", Icons.Filled.AccountBalanceWallet),
+        Triple(Routes.OVERTIME, if (settings.language == AppLanguage.BN) "ওভারটাইম" else "Overtime", Icons.Filled.AccessTime),
+        Triple(Routes.SALARY_CALC, if (settings.language == AppLanguage.BN) "বেতন ক্যালকুলেটর" else "Salary Calculator", Icons.Filled.Calculate),
+        Triple(Routes.INCOME, if (settings.language == AppLanguage.BN) "আয় ও ব্যয়" else "Income & Expense", Icons.Filled.Payments),
+        Triple(Routes.SHOP_CREDIT, if (settings.language == AppLanguage.BN) "দোকানের বাকি" else "Shop Credit", Icons.Filled.Storefront),
+        Triple(Routes.LENT, if (settings.language == AppLanguage.BN) "ধার দিয়েছি" else "Money Lent", Icons.Filled.AccountBalanceWallet),
+        Triple(Routes.BORROWED, if (settings.language == AppLanguage.BN) "ধার নিয়েছি" else "Money Borrowed", Icons.Filled.ShoppingCart),
+        Triple(Routes.REPORTS, if (settings.language == AppLanguage.BN) "রিপোর্ট" else "Reports", Icons.Filled.Assessment),
+        Triple(Routes.PROFILE, if (settings.language == AppLanguage.BN) "প্রোফাইল ও সেটিংস" else "Profile & Settings", Icons.Filled.Person)
+    )
+
+    // Color accents follow the dashboard's income/expense/finance palette.
+    val drawerIconColors = listOf(
+        Color(0xFF2563EB), // Dashboard - blue
+        Color(0xFF8B5CF6), // Calendar - violet
+        Color(0xFF0D9488), // Hisab Hub - teal
+        Color(0xFFF59E0B), // Overtime - amber
+        Color(0xFF6366F1), // Salary Calculator - indigo
+        Color(0xFF10B981), // Income & Expense - emerald
+        Color(0xFF3B82F6), // Shop Credit - blue
+        Color(0xFF14B8A6), // Money Lent - teal
+        Color(0xFFF97316), // Money Borrowed - orange
+        Color(0xFF64748B), // Reports - slate
+        Color(0xFFEC4899)  // Profile - pink
+    )
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = true,
+        drawerContent = {
+            ModalDrawerSheet {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp)) {
+                    Text("শ্রমিক সাথী", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        if (settings.language == AppLanguage.BN) "আপনার কাজ ও হিসাব, একসাথে" else "Work and finances, together",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                drawerDestinations.forEachIndexed { index, destination ->
+                    val iconColor = drawerIconColors[index % drawerIconColors.size]
+                    NavigationDrawerItem(
+                        label = { Text(destination.second) },
+                        icon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(iconColor.copy(alpha = 0.13f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    destination.third,
+                                    contentDescription = destination.second,
+                                    tint = iconColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        },
+                        selected = currentRoute == destination.first,
+                        onClick = {
+                            scope.launch {
+                                drawerState.close()
+                                navController.navigate(destination.first) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                }
+            }
+        }
+    ) {
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            if (showBottomBar) {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            if (settings.language == AppLanguage.BN) "শ্রমিক সাথী" else "Sromik Sathi",
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }, modifier = Modifier.testTag("open_navigation_drawer")) {
+                            Icon(Icons.Filled.Menu, contentDescription = if (settings.language == AppLanguage.BN) "মেনু খুলুন" else "Open menu")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showNotificationDialog = true }, modifier = Modifier.testTag("dashboard_notifications_button")) {
+                            Icon(Icons.Filled.Notifications, contentDescription = if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications")
+                        }
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    viewModel.setThemeMode(if (settings.themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK)
+                                }
+                            },
+                            modifier = Modifier.testTag("dashboard_theme_toggle")
+                        ) {
+                            Icon(
+                                imageVector = if (settings.themeMode == ThemeMode.DARK) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                                contentDescription = if (settings.themeMode == ThemeMode.DARK) "Switch to light mode" else "Switch to dark mode"
+                            )
+                        }
+                    }
+                )
+            }
+        },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar(
@@ -536,6 +710,61 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                         }
 
                         composable(Routes.PROFILE) {
+                            ProfileSettingsHubScreen(
+                                language = settings.language,
+                                profile = bundle.profile,
+                                onOpenProfile = { navController.navigate(Routes.PROFILE_DETAILS) },
+                                onOpenSection = { section -> navController.navigate("settings/$section") }
+                            )
+                        }
+
+                        composable(Routes.SETTINGS_CATEGORY) { entry ->
+                            val section = entry.arguments?.getString("section").orEmpty()
+                            ProfileSettingsCategoryScreen(
+                                section = section,
+                                settings = settings,
+                                profile = bundle.profile,
+                                attendanceRecords = bundle.attendanceRecords,
+                                salaryRecords = bundle.salaryRecords,
+                                language = settings.language,
+                                onBack = { navController.popBackStack() },
+                                onSetLanguage = { viewModel.setLanguage(it) },
+                                onSetTheme = { viewModel.setThemeMode(it) },
+                                onSetFontSize = { viewModel.setFontSizePreference(it) },
+                                onSetFinancialPreferences = { day, month -> viewModel.setFinancialPreferences(day, month) },
+                                onSetNotificationDelivery = { sound, vibration -> viewModel.setNotificationDeliveryPreferences(sound, vibration) },
+                                onUpdateReminders = { d, salary, shop, loan, lock ->
+                                    viewModel.updateReminderSettings(d, salary, shop, loan, lock)
+                                },
+                                onSaveEmergencyContact = { name, relation, phone -> viewModel.saveEmergencyContact(name, relation, phone) },
+                                onSetAppLockPin = { pin ->
+                                    sessionUnlocked = true
+                                    viewModel.setAppLockPin(pin)
+                                    if (pin.isBlank()) viewModel.setBiometricUnlockEnabled(false)
+                                    viewModel.recordAccountActivity(if (pin.isBlank()) "App lock disabled" else "App lock PIN updated")
+                                },
+                                onSetBiometric = { enabled ->
+                                    if (!enabled) viewModel.setBiometricUnlockEnabled(false)
+                                    else BiometricAuth.authenticate(
+                                        context = context,
+                                        title = "শ্রমিক সাথী",
+                                        subtitle = "Confirm to enable biometric unlock",
+                                        onSuccess = {
+                                            viewModel.setBiometricUnlockEnabled(true)
+                                            viewModel.recordAccountActivity("Biometric unlock enabled")
+                                        },
+                                        onError = { viewModel.postMessage(it) }
+                                    )
+                                },
+                                onSetAutoLock = { viewModel.setAutoLockTimeout(it) },
+                                onOpenBackup = { navController.navigate(Routes.REPORTS) },
+                                onOpenHistory = { navController.navigate(Routes.CALENDAR) },
+                                onEditProfile = { navController.navigate(Routes.PROFILE_DETAILS) },
+                                onShowMessage = { viewModel.postMessage(it) }
+                            )
+                        }
+
+                        composable(Routes.PROFILE_DETAILS) {
                             ProfileScreen(
                                 profile = bundle.profile,
                                 profileExistsInDb = summary.profileExistsInDb,
@@ -551,6 +780,32 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onSetAppLockPin = { pin ->
                                     sessionUnlocked = true
                                     viewModel.setAppLockPin(pin)
+                                    if (pin.isBlank()) viewModel.setBiometricUnlockEnabled(false)
+                                    viewModel.recordAccountActivity(if (pin.isBlank()) "App lock disabled" else "App lock PIN updated")
+                                },
+                                onSetBiometricUnlock = { enabled ->
+                                    if (!enabled) viewModel.setBiometricUnlockEnabled(false)
+                                    else BiometricAuth.authenticate(
+                                        context = context,
+                                        title = "শ্রমিক সাথী",
+                                        subtitle = "Confirm to enable biometric unlock",
+                                        onSuccess = {
+                                            viewModel.setBiometricUnlockEnabled(true)
+                                            viewModel.recordAccountActivity("Biometric unlock enabled")
+                                        },
+                                        onError = { viewModel.postMessage(it) }
+                                    )
+                                },
+                                onSetAutoLockTimeout = { viewModel.setAutoLockTimeout(it) },
+                                onSetFontSize = { viewModel.setFontSizePreference(it) },
+                                onSetFinancialPreferences = { salaryDay, monthStart ->
+                                    viewModel.setFinancialPreferences(salaryDay, monthStart)
+                                },
+                                onSetNotificationDelivery = { sound, vibration ->
+                                    viewModel.setNotificationDeliveryPreferences(sound, vibration)
+                                },
+                                onSaveEmergencyContact = { name, relation, phone ->
+                                    viewModel.saveEmergencyContact(name, relation, phone)
                                 },
                                 onOpenOvertime = {
                                     otPrefillDate = null
@@ -571,7 +826,8 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                             scope.launch { AuthHelper.clearCredentialStateOnly(credentialManager) }
                                         }
                                     }
-                                }
+                                },
+                                showSettingsSections = false
                             )
                         }
 
@@ -703,6 +959,55 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         }
     }
 
+    if (showNotificationDialog) {
+        AlertDialog(
+            onDismissRequest = { showNotificationDialog = false },
+            title = { Text(if (settings.language == AppLanguage.BN) "নোটিফিকেশন" else "Notifications") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (settings.language == AppLanguage.BN) "আপনার রিমাইন্ডারগুলোর অবস্থা" else "Your reminder status")
+                    val reminderItems = listOf(
+                        (if (settings.language == AppLanguage.BN) "দৈনিক ওভারটাইম" else "Daily overtime") to settings.dailyOtReminderEnabled,
+                        (if (settings.language == AppLanguage.BN) "বেতনের রিমাইন্ডার" else "Salary reminder") to settings.salaryReminderEnabled,
+                        (if (settings.language == AppLanguage.BN) "দোকানের বাকি" else "Shop due") to settings.shopDueReminderEnabled,
+                        (if (settings.language == AppLanguage.BN) "ধার-দেনার রিমাইন্ডার" else "Loan reminder") to settings.loanDueReminderEnabled
+                    )
+                    reminderItems.forEach { (label, enabled) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                if (settings.language == AppLanguage.BN) (if (enabled) "চালু" else "বন্ধ")
+                                else (if (enabled) "On" else "Off"),
+                                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNotificationDialog = false
+                    navController.navigate(Routes.PROFILE) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }) { Text(if (settings.language == AppLanguage.BN) "সেটিংস খুলুন" else "Manage") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNotificationDialog = false }) {
+                    Text(if (settings.language == AppLanguage.BN) "বন্ধ করুন" else "Close")
+                }
+            }
+        )
+    }
+
     if (showGoogleSignIn) {
         androidx.compose.ui.window.Dialog(
             onDismissRequest = {
@@ -732,5 +1037,6 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                 }
             )
         }
+    }
     }
 }

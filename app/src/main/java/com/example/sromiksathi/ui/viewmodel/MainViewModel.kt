@@ -272,6 +272,38 @@ class MainViewModel(
         }
     }
 
+    fun setBiometricUnlockEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepo.setBiometricUnlockEnabled(enabled) }
+    }
+
+    fun setAutoLockTimeout(seconds: Int) {
+        viewModelScope.launch { settingsRepo.setAutoLockTimeout(seconds) }
+    }
+
+    fun setFontSizePreference(size: com.example.sromiksathi.core.datastore.FontSizePreference) {
+        viewModelScope.launch { settingsRepo.setFontSizePreference(size) }
+    }
+
+    fun setFinancialPreferences(salaryPaymentDay: Int, monthStartDay: Int) {
+        viewModelScope.launch { settingsRepo.setFinancialPreferences(salaryPaymentDay, monthStartDay) }
+    }
+
+    fun setNotificationDeliveryPreferences(soundEnabled: Boolean, vibrationEnabled: Boolean) {
+        viewModelScope.launch { settingsRepo.setNotificationDeliveryPreferences(soundEnabled, vibrationEnabled) }
+    }
+
+    fun saveEmergencyContact(name: String, relation: String, phone: String) {
+        viewModelScope.launch {
+            settingsRepo.saveEmergencyContact(name, relation, phone)
+            settingsRepo.appendAccountActivity("Emergency contact updated")
+            postMessage(if (settings.value.language == AppLanguage.BN) "জরুরি যোগাযোগের তথ্য সংরক্ষিত হয়েছে।" else "Emergency contact saved.")
+        }
+    }
+
+    fun recordAccountActivity(event: String) {
+        viewModelScope.launch { settingsRepo.appendAccountActivity(event) }
+    }
+
     // --- MUTATIONS ---
     fun saveProfile(profile: WorkerProfile, existsInDb: Boolean) {
         viewModelScope.launch {

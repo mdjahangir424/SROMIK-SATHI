@@ -8,6 +8,7 @@ on:
       - master
       - feature/guest-mode-on-demand-google-signin
       - feature/home-google-signin-entry
+      - feature/finance-pro-ui
 
 jobs:
   build:
@@ -88,6 +89,9 @@ jobs:
           if "com.aistudio.sromiksathi.rmgbdk" not in package_names:
               raise SystemExit("Firebase config does not contain the app package name.")
           PY
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest
+
       - name: Build signed Debug APK
         run: gradle :app:assembleDebug
 

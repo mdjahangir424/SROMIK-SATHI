@@ -2,48 +2,50 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Sromik Sathi — Executive Navy + Electric Blue palette
+// Sromik Sathi — Premium Blue Finance design system.
+// Keep these public names stable: existing screens and charts reference them.
 
-// Light theme: core brand colors
-val SromikGreenPrimary = Color(0xFF111C2E) // Executive Navy
+// Brand palette
+val SromikGreenPrimary = Color(0xFF2563EB) // Premium finance blue
 val SromikGreenOnPrimary = Color(0xFFFFFFFF)
-val SromikGreenContainer = Color(0xFFDCE7F5)
-val SromikGreenOnContainer = Color(0xFF101D35)
+val SromikGreenContainer = Color(0xFFDBEAFE)
+val SromikGreenOnContainer = Color(0xFF1E3A8A)
 
-val SromikBlueSecondary = Color(0xFF2563EB) // Electric Blue
+val SromikBlueSecondary = Color(0xFF111C2E) // Executive navy
 val SromikBlueOnSecondary = Color(0xFFFFFFFF)
-val SromikBlueContainer = Color(0xFFDBEAFE)
-val SromikBlueOnContainer = Color(0xFF1E3A8A)
+val SromikBlueContainer = Color(0xFFE2E8F0)
+val SromikBlueOnContainer = Color(0xFF111C2E)
 
-val SromikAmberTertiary = Color(0xFF38BDF8) // Sky Blue accent
-val SromikAmberOnTertiary = Color(0xFF082F49)
+val SromikAmberTertiary = Color(0xFF0EA5E9) // Supporting sky accent
+val SromikAmberOnTertiary = Color(0xFFFFFFFF)
 val SromikAmberContainer = Color(0xFFE0F2FE)
 val SromikAmberOnContainer = Color(0xFF0C4A6E)
 
-val SromikError = Color(0xFFB91C1C)
+val SromikError = Color(0xFFDC2626)
 val SromikOnError = Color(0xFFFFFFFF)
 val SromikErrorContainer = Color(0xFFFEE2E2)
 val SromikOnErrorContainer = Color(0xFF7F1D1D)
 
-val LightBackground = Color(0xFFF1F5F9)
+// Light surfaces
+val LightBackground = Color(0xFFF8FAFC)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE2E8F0)
-val LightOnSurface = Color(0xFF172033)
-val LightOnSurfaceVariant = Color(0xFF475569)
-val LightOutline = Color(0xFF64748B)
+val LightSurfaceVariant = Color(0xFFF1F5F9)
+val LightOnSurface = Color(0xFF111827)
+val LightOnSurfaceVariant = Color(0xFF64748B)
+val LightOutline = Color(0xFFCBD5E1)
 
-// Dark theme: accessible brand colors
-val DarkGreenPrimary = Color(0xFF93C5FD)
+// Dark brand palette
+val DarkGreenPrimary = Color(0xFF60A5FA)
 val DarkGreenOnPrimary = Color(0xFF0B1B33)
-val DarkGreenContainer = Color(0xFF1D3F70)
+val DarkGreenContainer = Color(0xFF1E3A8A)
 val DarkGreenOnContainer = Color(0xFFDBEAFE)
 
-val DarkBlueSecondary = Color(0xFF60A5FA)
-val DarkBlueOnSecondary = Color(0xFF082B5C)
-val DarkBlueContainer = Color(0xFF1E40AF)
-val DarkBlueOnContainer = Color(0xFFDBEAFE)
+val DarkBlueSecondary = Color(0xFFCBD5E1)
+val DarkBlueOnSecondary = Color(0xFF111C2E)
+val DarkBlueContainer = Color(0xFF263449)
+val DarkBlueOnContainer = Color(0xFFE2E8F0)
 
-val DarkAmberTertiary = Color(0xFF7DD3FC)
+val DarkAmberTertiary = Color(0xFF38BDF8)
 val DarkAmberOnTertiary = Color(0xFF082F49)
 val DarkAmberContainer = Color(0xFF164E63)
 val DarkAmberOnContainer = Color(0xFFE0F2FE)
@@ -53,18 +55,19 @@ val DarkOnError = Color(0xFF450A0A)
 val DarkErrorContainer = Color(0xFF7F1D1D)
 val DarkOnErrorContainer = Color(0xFFFEE2E2)
 
-val DarkBackground = Color(0xFF0B1220)
+// Dark surfaces
+val DarkBackground = Color(0xFF0B1120)
 val DarkSurface = Color(0xFF111C2E)
 val DarkSurfaceVariant = Color(0xFF1E293B)
-val DarkOnSurface = Color(0xFFE5EDF7)
-val DarkOnSurfaceVariant = Color(0xFFB8C5D6)
-val DarkOutline = Color(0xFF8494A8)
+val DarkOnSurface = Color(0xFFF8FAFC)
+val DarkOnSurfaceVariant = Color(0xFF94A3B8)
+val DarkOutline = Color(0xFF475569)
 
-// Semantic financial colors — retained for clear meaning in records and reports
-val IncomeEmerald = Color(0xFF0E8A5E)
-val ExpenseCoral = Color(0xFFD32F2F)
+// Semantic financial colors. Preserve meaning across dashboards and reports.
+val IncomeEmerald = Color(0xFF10B981)
+val ExpenseCoral = Color(0xFFF97316)
 val OvertimeGold = Color(0xFFD97706)
-val ShopCreditBlue = Color(0xFF1565C0)
-val LoanLentTeal = Color(0xFF00796B)
-val LoanBorrowedOrange = Color(0xFFE65100)
-val FestivalPurple = Color(0xFF6A1B9A)
+val ShopCreditBlue = Color(0xFF2563EB)
+val LoanLentTeal = Color(0xFF0D9488)
+val LoanBorrowedOrange = Color(0xFFEA580C)
+val FestivalPurple = Color(0xFF7C3AED)

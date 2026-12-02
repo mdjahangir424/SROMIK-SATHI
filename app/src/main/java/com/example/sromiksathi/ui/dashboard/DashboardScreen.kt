@@ -277,11 +277,11 @@ fun DashboardScreen(
                 }
 
                 val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
-                val salaryCardGradient = if (isLightTheme) {
-                    listOf(Color(0xFF142B4D), Color(0xFF23466F))
-                } else {
-                    listOf(Color(0xFF1B3557), Color(0xFF243F65))
-                }
+                val salaryCardGradient = listOf(
+                    Color(0xFF0D47A1),
+                    Color(0xFF1565C0),
+                    Color(0xFF2196F3)
+                )
                 val salaryPrimaryText = Color.White
                 val salarySecondaryText = Color(0xFFD6E4F5)
 
@@ -322,7 +322,7 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.width(10.dp))
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (isLightTheme) Color(0xFF17365D).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.12f)
+                                color = Color.White.copy(alpha = 0.16f)
                             ) {
                                 Text(
                                     text = statusBadge,

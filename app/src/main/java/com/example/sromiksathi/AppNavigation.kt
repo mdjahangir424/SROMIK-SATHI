@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.LightMode
@@ -119,6 +120,7 @@ import com.example.sromiksathi.ui.hisab.OvertimeScreen
 import com.example.sromiksathi.ui.hisab.SalaryCalculatorScreen
 import com.example.sromiksathi.ui.hisab.ShopCreditScreen
 import com.example.sromiksathi.ui.profile.AppLockGateScreen
+import com.example.sromiksathi.ui.profile.AboutScreen
 import com.example.sromiksathi.ui.profile.ProfileScreen
 import com.example.sromiksathi.ui.profile.ProfileSettingsHubScreen
 import com.example.sromiksathi.ui.profile.ProfileSettingsCategoryScreen
@@ -142,6 +144,7 @@ object Routes {
     const val HISAB = "hisab"
     const val REPORTS = "reports"
     const val PROFILE = "profile"
+    const val ABOUT = "about"
     const val PROFILE_DETAILS = "profile_details"
     const val SETTINGS_CATEGORY = "settings/{section}"
     const val OVERTIME = "overtime"
@@ -461,7 +464,8 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         Triple(Routes.LENT, if (settings.language == AppLanguage.BN) "ধার দিয়েছি" else "Money Lent", Icons.Filled.AccountBalanceWallet),
         Triple(Routes.BORROWED, if (settings.language == AppLanguage.BN) "ধার নিয়েছি" else "Money Borrowed", Icons.Filled.ShoppingCart),
         Triple(Routes.REPORTS, if (settings.language == AppLanguage.BN) "রিপোর্ট" else "Reports", Icons.Filled.Assessment),
-        Triple(Routes.PROFILE, if (settings.language == AppLanguage.BN) "প্রোফাইল ও সেটিংস" else "Profile & Settings", Icons.Filled.Person)
+        Triple(Routes.PROFILE, if (settings.language == AppLanguage.BN) "প্রোফাইল ও সেটিংস" else "Profile & Settings", Icons.Filled.Person),
+        Triple(Routes.ABOUT, if (settings.language == AppLanguage.BN) "অ্যাপ সম্পর্কে" else "About", Icons.Filled.Info)
     )
 
     // Color accents follow the dashboard's income/expense/finance palette.
@@ -476,7 +480,8 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         Color(0xFF14B8A6), // Money Lent - teal
         Color(0xFFF97316), // Money Borrowed - orange
         Color(0xFF64748B), // Reports - slate
-        Color(0xFFEC4899)  // Profile - pink
+        Color(0xFFEC4899), // Profile - pink
+        Color(0xFF0EA5E9)  // About - sky blue
     )
 
     ModalNavigationDrawer(
@@ -751,6 +756,13 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onMarkRead = { id -> scope.launch { notificationRepository.markRead(id) } },
                                 onDelete = { id -> scope.launch { notificationRepository.delete(id) } },
                                 onClearRead = { scope.launch { notificationRepository.clearRead() } }
+                            )
+                        }
+
+                        composable(Routes.ABOUT) {
+                            AboutScreen(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
                             )
                         }
 

@@ -100,7 +100,8 @@ fun ProfileScreen(
     onOpenBackupExport: () -> Unit,
     onShowMessage: (String) -> Unit,
     onSignOut: () -> Unit,
-    onDeleteAccount: () -> Unit
+    onDeleteAccount: () -> Unit,
+    showSettingsSections: Boolean = true
 ) {
     val context = LocalContext.current
     val language = settings.language
@@ -163,8 +164,11 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (isBn) "আপনার ব্যক্তিগত তথ্য, পছন্দ ও নিরাপত্তা এক জায়গায়"
-                            else "Manage your personal details, preferences and security",
+                        text = if (isBn) {
+                            if (showSettingsSections) "আপনার ব্যক্তিগত তথ্য, পছন্দ ও নিরাপত্তা এক জায়গায়" else "আপনার কর্মজীবন ও ব্যক্তিগত প্রোফাইল"
+                        } else {
+                            if (showSettingsSections) "Manage your personal details, preferences and security" else "Your work profile and personal details"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -346,6 +350,7 @@ fun ProfileScreen(
                 }
             }
 
+            if (showSettingsSections) {
             // 2. Preferences Card (Language & Theme)
             item {
                 Card(
@@ -723,6 +728,8 @@ fun ProfileScreen(
                         )
                     }
                 }
+            }
+
             }
 
             // 6. Sign Out, Links, Version, Delete Account

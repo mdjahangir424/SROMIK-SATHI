@@ -25,7 +25,10 @@
 - **দোকানের বাকি:** দোকানভিত্তিক বাকি কেনাকাটা ও পেমেন্টের হিসাব।
 - **ধার ও ঋণ:** অন্যকে ধার দেওয়া এবং অন্যের কাছ থেকে নেওয়া টাকার হিসাব।
 - **রিপোর্ট ও ব্যাকআপ:** রিপোর্ট তৈরি এবং ডেটা Backup/Restore করার সুবিধা।
-- **রিমাইন্ডার:** প্রয়োজনীয় হিসাব ও কাজের জন্য Reminder সেটিংস।
+- **রিমাইন্ডার:** দৈনিক ওভারটাইম, বেতন এবং বকেয়া/ধারের জন্য Reminder সেটিংস ও Android notification।
+- **Notification Center:** Dashboard-এর Bell থেকে আলাদা Notification Center; unread count, Mark All as Read, individual delete এবং Clear Read সুবিধা।
+- **Notification History Sync:** Google অ্যাকাউন্টে সাইন-ইন করা ব্যবহারকারীর notification history ব্যক্তিগত Firestore subcollection-এ sync হয়। Guest Mode-এ history ডিভাইসের DataStore-এ থাকে।
+- **Notification Navigation:** Overtime, Salary ও Dues reminder-এ চাপ দিলে সংশ্লিষ্ট অ্যাপ স্ক্রিনে যাওয়া যায়।
 - **অ্যাপ লক:** অতিরিক্ত গোপনীয়তার জন্য App Lock সুবিধা।
 - **Google Sign-In ও Guest Mode:** গেস্ট হিসেবে ব্যবহার শুরু এবং Google অ্যাকাউন্ট দিয়ে সাইন-ইন।
 - **বাংলা ও English:** ভাষা পরিবর্তনের সুবিধা।
@@ -44,7 +47,9 @@
 | Authentication | Firebase Authentication |
 | Database | Cloud Firestore |
 | Google authentication | Android Credential Manager, Google ID |
-| Local settings | Preferences DataStore |
+| Local settings and guest notification history | Preferences DataStore |
+| Signed-in notification history | Cloud Firestore (`users/{userId}/notification_history`) |
+| Background reminders | Android AlarmManager and NotificationManager |
 | Asynchronous work | Kotlin Coroutines and Flow |
 | Build system | Gradle Kotlin DSL |
 
@@ -76,7 +81,7 @@ SROMIK-SATHI/
 ### প্রয়োজনীয় সফটওয়্যার
 
 - Android Studio
-- JDK 11 বা প্রকল্পের Gradle configuration-এ নির্ধারিত উপযুক্ত JDK
+- JDK 17 (GitHub Actions build environment)
 - Android SDK (প্রকল্পে নির্ধারিত compile SDK)
 - Git
 
@@ -93,8 +98,14 @@ cd SROMIK-SATHI
 2. Android app-এর package name হিসেবে `com.aistudio.sromiksathi.rmgbdk` ব্যবহার করে অ্যাপটি রেজিস্টার করুন।
 3. Firebase থেকে পাওয়া `google-services.json` ফাইলটি `app/google-services.json` পথে রাখুন।
 4. Firebase Authentication-এ প্রয়োজনীয় Sign-in provider চালু করুন এবং Google Sign-In-এর জন্য সংশ্লিষ্ট SHA certificate fingerprint যোগ করুন।
-5. Cloud Firestore চালু করুন এবং অ্যাপের প্রয়োজন অনুযায়ী নিরাপদ Firestore Security Rules configure করুন।
-6. Repository-তে থাকা `.env.example` ফাইলের নির্দেশনা অনুসারে প্রয়োজনীয় local configuration তৈরি করুন, যদি build-এর জন্য প্রয়োজন হয়।
+5. Cloud Firestore চালু করুন। Repository-এর `firestore.rules` ফাইলে থাকা rules Firebase project-এ deploy করুন।
+6. Notification History cloud sync ব্যবহারের জন্য Google Sign-In চালু রাখুন। Guest Mode-এর notification history শুধু ওই ডিভাইসে সংরক্ষিত থাকে।
+7. Firestore Rules deploy করতে Firebase CLI configure করার পর চালান:
+
+   ```bash
+   firebase deploy --only firestore:rules
+   ```
+8. Repository-তে থাকা `.env.example` ফাইলের নির্দেশনা অনুসারে প্রয়োজনীয় local configuration তৈরি করুন, যদি build-এর জন্য প্রয়োজন হয়।
 
 **নিরাপত্তা:** `google-services.json`-এর পাশাপাশি কোনো service-account key, private key, signing keystore, password, API secret বা ব্যক্তিগত credential কখনো public repository-তে commit করবেন না। Firebase Security Rules দিয়ে ব্যবহারকারীর ডেটা সুরক্ষিত রাখুন।
 
@@ -120,9 +131,22 @@ app/build/outputs/apk/debug/app-debug.apk
 
 Release build-এর জন্য প্রকল্পের signing configuration অনুযায়ী upload keystore এবং নিরাপদভাবে সরবরাহ করা signing credentials প্রয়োজন। এগুলো source code-এ hard-code করবেন না।
 
+## 🔔 Notification Center: data and sync
+
+- Notification records are kept separately from reminder preferences.
+- Signed-in Google users sync notification records under their own `users/{userId}/notification_history` Firestore subcollection.
+- Guest users keep notification history locally with Preferences DataStore; it is not automatically shared across devices.
+- Read/unread changes and deletion are synchronized for eligible signed-in users when Firestore access is configured.
+- Firestore Security Rules restrict notification-history access to the owning authenticated account. Deploy the repository rules before expecting cloud sync to work.
+- The app keeps a bounded recent history (up to 100 items) and avoids near-time duplicate reminder entries.
+
 ## 🔐 Privacy and data
 
 অ্যাপটি Firebase Authentication এবং Cloud Firestore ব্যবহার করে। বাস্তবে কোন তথ্য কীভাবে সংরক্ষিত ও ব্যবহৃত হবে, তা Firebase configuration, Firestore Security Rules এবং অ্যাপের বর্তমান implementation-এর ওপর নির্ভর করে। ব্যবহারকারীর তথ্য সুরক্ষিত রাখতে যথাযথ access control ও নিরাপদ backup ব্যবস্থাপনা বজায় রাখা জরুরি।
+
+## 🧪 Build and CI
+
+GitHub Actions workflow: [Android APK & AAB Build](https://github.com/mdjahangir424/SROMIK-SATHI/actions/workflows/android-release.yml). The workflow runs unit tests and builds Android APK/AAB artifacts. Release artifacts require the repository's signing configuration and secrets.
 
 ## 🤝 Contributing
 

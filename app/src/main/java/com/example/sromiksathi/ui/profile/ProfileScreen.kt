@@ -444,7 +444,7 @@ fun ProfileScreen(
 
                         SettingsSwitchRow(
                             title = if (isBn) "মাসিক বেতন রিমাইন্ডার" else "Monthly Salary Reminder",
-                            subtitle = if (isBn) "প্রতি মাসের ১ তারিখে জানাবে" else "Notifies on the 1st of every month",
+                            subtitle = if (isBn) "প্রতি মাসে আপনার বেতনের দিনে সকালে জানাবে" else "Notifies in the morning on your salary day each month",
                             checked = settings.salaryReminderEnabled,
                             tag = "switch_salary_reminder",
                             onCheckedChange = {
@@ -460,7 +460,7 @@ fun ProfileScreen(
 
                         SettingsSwitchRow(
                             title = if (isBn) "দোকানের বাকি ও ধার রিমাইন্ডার" else "Shop & Loan Due Reminders",
-                            subtitle = if (isBn) "বকেয়া থাকলে সপ্তাহে একবার জানাবে" else "Reminds weekly if dues remain",
+                            subtitle = if (isBn) "প্রতি শুক্রবার সকালে মনে করিয়ে দেবে" else "Reminds every Friday morning",
                             checked = settings.shopDueReminderEnabled,
                             tag = "switch_due_reminder",
                             onCheckedChange = {

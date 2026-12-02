@@ -211,28 +211,6 @@ fun DashboardScreen(
             }
 
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = if (language == AppLanguage.BN) "আসসালামু আলাইকুম" else "Welcome back",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = summary.profile?.fullName?.ifBlank { if (language == AppLanguage.BN) "শ্রমিক" else "Worker" }
-                            ?: if (language == AppLanguage.BN) "আপনার হিসাব এক নজরে" else "Your finances at a glance",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            item {
                 MonthSelectorBar(
                     monthKey = summary.selectedMonthKey,
                     language = language,
@@ -317,16 +295,28 @@ fun DashboardScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.Top
                         ) {
-                            Text(
-                                text = "${strings.welcomeGreeting}, ${summary.profile?.fullName?.ifBlank { "শ্রমিক" } ?: "শ্রমিক"}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = Color.White.copy(alpha = 0.9f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = if (language == AppLanguage.BN)
+                                        "আসসালামু আলাইকুম, ওয়েলকাম"
+                                    else "Assalamu Alaikum, Welcome",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color.White.copy(alpha = 0.9f)
+                                )
+                                Text(
+                                    text = summary.profile?.fullName?.ifBlank { "শ্রমিক" } ?: "শ্রমিক",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    softWrap = true
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = Color.White.copy(alpha = 0.2f)

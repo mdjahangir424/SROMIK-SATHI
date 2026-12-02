@@ -367,13 +367,13 @@ fun DashboardScreen(
                                 Text(
                                     text = strings.estimatedBalance,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.8f)
+                                    color = salarySecondaryText
                                 )
                                 Text(
                                     text = Formatters.formatTaka(summary.estimatedAvailableBalance, language),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = salaryPrimaryText
                                 )
                             }
                         }

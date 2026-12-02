@@ -101,10 +101,7 @@ fun LegalDocumentScreen(
     ) { innerPadding ->
         AndroidView(
             factory = { webView },
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-            update = { view ->
-                view.setPadding(0, 0, 0, 0)
-            }
+            modifier = Modifier.fillMaxSize().padding(innerPadding)
         )
     }
 }

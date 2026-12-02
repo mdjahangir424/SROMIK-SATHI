@@ -154,19 +154,20 @@ fun ProfileSettingsCategoryScreen(
     onSetAutoLock: (Int) -> Unit,
     onOpenBackup: () -> Unit,
     onOpenHistory: () -> Unit,
+    onEditProfile: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
     val bn = language == AppLanguage.BN
     val title = when (section) {
-        "personal" -> if (bn) "Personal Information" else "Personal Information"
-        "preferences" -> if (bn) "App Preferences" else "App Preferences"
-        "financial" -> if (bn) "Financial Preferences" else "Financial Preferences"
-        "notifications" -> if (bn) "Notifications" else "Notifications"
-        "security" -> if (bn) "Security & App Lock" else "Security & App Lock"
-        "backup" -> if (bn) "Backup & Data Management" else "Backup & Data Management"
-        "history" -> if (bn) "Attendance & Salary History" else "Attendance & Salary History"
-        "activity" -> if (bn) "Account Activity" else "Account Activity"
-        else -> if (bn) "Help & Support" else "Help & Support"
+        "personal" -> if (bn) "ব্যক্তিগত তথ্য" else "Personal Information"
+        "preferences" -> if (bn) "অ্যাপ পছন্দ" else "App Preferences"
+        "financial" -> if (bn) "আর্থিক পছন্দ" else "Financial Preferences"
+        "notifications" -> if (bn) "নোটিফিকেশন" else "Notifications"
+        "security" -> if (bn) "নিরাপত্তা ও অ্যাপ লক" else "Security & App Lock"
+        "backup" -> if (bn) "ব্যাকআপ ও ডেটা ব্যবস্থাপনা" else "Backup & Data Management"
+        "history" -> if (bn) "উপস্থিতি ও বেতনের ইতিহাস" else "Attendance & Salary History"
+        "activity" -> if (bn) "অ্যাকাউন্ট কার্যক্রম" else "Account Activity"
+        else -> if (bn) "সাহায্য ও সাপোর্ট" else "Help & Support"
     }
     var salaryDay by remember(settings.salaryPaymentDay) { mutableStateOf(settings.salaryPaymentDay.toString()) }
     var monthStart by remember(settings.financialMonthStartDay) { mutableStateOf(settings.financialMonthStartDay.toString()) }
@@ -212,6 +213,9 @@ fun ProfileSettingsCategoryScreen(
                             SettingsValue(if (bn) "মোবাইল" else "Phone", profile?.phoneNumber.orEmpty())
                             SettingsValue(if (bn) "কারখানা" else "Factory", profile?.factoryName.orEmpty())
                             SettingsValue(if (bn) "পদবি" else "Designation", profile?.designation.orEmpty())
+                            Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (bn) "প্রোফাইল সম্পাদনা করুন" else "Edit profile")
+                            }
                         }
                     }
                     item {
@@ -282,6 +286,9 @@ fun ProfileSettingsCategoryScreen(
                             Text(if (bn) "অ্যাপ নিরাপত্তা" else "App security", fontWeight = FontWeight.Bold)
                             SettingsValue(if (bn) "অ্যাপ লক" else "App lock", if (settings.appLockPinHash.isBlank()) if (bn) "বন্ধ" else "Off" else if (bn) "চালু" else "On")
                             Button(onClick = { showPinDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "পিন সেট / পরিবর্তন" else "Set / change PIN") }
+                            SettingsSwitch(if (bn) "লক স্ক্রিনে টাকার অঙ্ক দেখান" else "Show amounts on lock screen", settings.showAmountsOnLockScreen) {
+                                onUpdateReminders(settings.dailyOtReminderEnabled, settings.salaryReminderEnabled, settings.shopDueReminderEnabled, settings.loanDueReminderEnabled, it)
+                            }
                             SettingsSwitch(if (bn) "ফিঙ্গারপ্রিন্ট আনলক" else "Fingerprint unlock", settings.biometricUnlockEnabled) { onSetBiometric(it) }
                             Text(if (bn) "অটো-লক সময়" else "Auto-lock timeout", fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -345,8 +352,13 @@ fun ProfileSettingsCategoryScreen(
                     item {
                         SettingsCard {
                             Text(if (bn) "সাহায্য ও সাপোর্ট" else "Help & Support", fontWeight = FontWeight.Bold)
-                            Text(if (bn) "অ্যাপ ব্যবহারের সহায়তা, হিসাব, ব্যাকআপ ও নিরাপত্তা সংক্রান্ত নির্দেশনা এখানে পাওয়া যাবে।" else "Get guidance for app usage, ledgers, backup and account security.")
-                            Text(if (bn) "সমস্যা হলে অ্যাপের Feedback/Support অপশন ব্যবহার করুন।" else "For assistance, use the app's Feedback/Support option.")
+                            Text(if (bn) "অ্যাপের গুরুত্বপূর্ণ কাজগুলোর নির্দেশনা ও সরাসরি শর্টকাট এখানে দেওয়া হলো।" else "Find quick guidance and shortcuts for the app's main features.")
+                            Text(if (bn) "ব্যাকআপ ও রিস্টোর: Reports থেকে JSON ব্যাকআপ তৈরি বা আগের ব্যাকআপ ফিরিয়ে আনুন।" else "Backup & restore: create a JSON backup or restore an earlier file from Reports.")
+                            Button(onClick = onOpenBackup, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ব্যাকআপ ও রিস্টোর খুলুন" else "Open backup & restore") }
+                            Text(if (bn) "উপস্থিতি ও বেতন: ক্যালেন্ডার থেকে দৈনিক উপস্থিতি এবং মাসভিত্তিক বেতন দেখুন।" else "Attendance & salary: use Calendar to review daily attendance and monthly salary.")
+                            Button(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "উপস্থিতির ক্যালেন্ডার খুলুন" else "Open attendance calendar") }
+                            Text(if (bn) "অ্যাপ লক: Security বিভাগে PIN সেট করে Fingerprint ও Auto-lock চালু করুন।" else "App lock: set a PIN in Security, then configure fingerprint and auto-lock.")
+                            Text(if (bn) "অতিরিক্ত সহায়তার জন্য অ্যাপের Feedback অপশন ব্যবহার করুন।" else "For further assistance, use the app's Feedback option.")
                         }
                     }
                 }

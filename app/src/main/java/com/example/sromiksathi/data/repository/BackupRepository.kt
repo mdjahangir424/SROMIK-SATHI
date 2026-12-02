@@ -420,7 +420,13 @@ object BackupJsonCodec {
             when (value) {
                 is Number -> {
                     val d = value.toDouble()
-                    if (d.isFinite()) {
+                    if (key == "timestamp") {
+                        // Notification timestamps are epoch milliseconds, not monetary values.
+                        // Keep the full value instead of clamping it to the financial amount limit.
+                        if (d.isFinite() && d >= 0.0) {
+                            map[key] = d.toLong()
+                        }
+                    } else if (d.isFinite()) {
                         val bounded = d.coerceIn(-FinancialCalculators.MAX_MONETARY_VALUE, FinancialCalculators.MAX_MONETARY_VALUE)
                         map[key] = if (value is Int || value is Long) {
                             bounded.toLong()

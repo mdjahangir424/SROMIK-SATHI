@@ -278,12 +278,12 @@ fun DashboardScreen(
 
                 val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
                 val salaryCardGradient = if (isLightTheme) {
-                    listOf(Color(0xFF75B6FF), Color(0xFFB8D5F2))
+                    listOf(Color(0xFF142B4D), Color(0xFF23466F))
                 } else {
                     listOf(Color(0xFF1B3557), Color(0xFF243F65))
                 }
-                val salaryPrimaryText = if (isLightTheme) Color(0xFF17365D) else Color.White
-                val salarySecondaryText = if (isLightTheme) Color(0xFF294B70) else Color(0xFFC5D8F2)
+                val salaryPrimaryText = Color.White
+                val salarySecondaryText = Color(0xFFD6E4F5)
 
                 Box(
                     modifier = Modifier

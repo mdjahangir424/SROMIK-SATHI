@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -275,7 +276,7 @@ fun DashboardScreen(
                     strings.unpaidSalaryBadge
                 }
 
-                val isLightTheme = MaterialTheme.colorScheme.isLight
+                val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
                 val salaryCardGradient = if (isLightTheme) {
                     listOf(Color(0xFF75B6FF), Color(0xFFB8D5F2))
                 } else {

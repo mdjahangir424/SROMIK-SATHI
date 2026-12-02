@@ -818,7 +818,10 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onSetAutoLock = { viewModel.setAutoLockTimeout(it) },
                                 onOpenBackup = { navController.navigate(Routes.REPORTS) },
                                 onOpenHistory = { navController.navigate(Routes.CALENDAR) },
-                                onOpenLegalDocument = { document -> navController.navigate("legal/$document") },
+                                onOpenLegalDocument = { document ->
+                                    if (document == "about") navController.navigate(Routes.ABOUT)
+                                    else navController.navigate("legal/$document")
+                                },
                                 onEditProfile = { navController.navigate(Routes.PROFILE_DETAILS) },
                                 onShowMessage = { viewModel.postMessage(it) }
                             )

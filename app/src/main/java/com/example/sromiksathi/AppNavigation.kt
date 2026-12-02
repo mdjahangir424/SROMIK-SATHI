@@ -121,6 +121,7 @@ import com.example.sromiksathi.ui.hisab.SalaryCalculatorScreen
 import com.example.sromiksathi.ui.hisab.ShopCreditScreen
 import com.example.sromiksathi.ui.profile.AppLockGateScreen
 import com.example.sromiksathi.ui.profile.AboutScreen
+import com.example.sromiksathi.ui.profile.LegalDocumentScreen
 import com.example.sromiksathi.ui.profile.ProfileScreen
 import com.example.sromiksathi.ui.profile.ProfileSettingsHubScreen
 import com.example.sromiksathi.ui.profile.ProfileSettingsCategoryScreen
@@ -147,6 +148,7 @@ object Routes {
     const val ABOUT = "about"
     const val PROFILE_DETAILS = "profile_details"
     const val SETTINGS_CATEGORY = "settings/{section}"
+    const val LEGAL_DOCUMENT = "legal/{document}"
     const val OVERTIME = "overtime"
     const val SALARY_CALC = "salary_calc"
     const val SHOP_CREDIT = "shop_credit"
@@ -816,8 +818,18 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 onSetAutoLock = { viewModel.setAutoLockTimeout(it) },
                                 onOpenBackup = { navController.navigate(Routes.REPORTS) },
                                 onOpenHistory = { navController.navigate(Routes.CALENDAR) },
+                                onOpenLegalDocument = { document -> navController.navigate("legal/$document") },
                                 onEditProfile = { navController.navigate(Routes.PROFILE_DETAILS) },
                                 onShowMessage = { viewModel.postMessage(it) }
+                            )
+                        }
+
+                        composable(Routes.LEGAL_DOCUMENT) { entry ->
+                            val document = entry.arguments?.getString("document").orEmpty()
+                            LegalDocumentScreen(
+                                document = document,
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
                             )
                         }
 

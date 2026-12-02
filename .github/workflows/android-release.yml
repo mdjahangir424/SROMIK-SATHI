@@ -10,6 +10,7 @@ on:
       - feature/home-google-signin-entry
       - feature/finance-pro-ui
       - feature/notification-center
+      - feature/notification-cloud-sync
 
 jobs:
   build:

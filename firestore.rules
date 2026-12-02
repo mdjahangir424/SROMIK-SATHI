@@ -444,7 +444,29 @@ service cloud.firestore {
         allow delete: if isGoogleOwner(userId) && isValidId(recordId);
       }
 
-      // --- NOTIFICATIONS ---
+      // --- NOTIFICATION HISTORY (separate from reminder preferences) ---
+      match /notification_history/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+        allow create: if isGoogleOwner(userId) && isValidId(notificationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'body', 'kind', 'timestamp', 'isRead', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'body', 'kind', 'timestamp', 'isRead', 'createdAt', 'updatedAt']) &&
+                         incoming().userId == userId &&
+                         isValidStr(incoming().title, 1, 150) &&
+                         isValidStr(incoming().body, 0, 1000) &&
+                         isValidStr(incoming().kind, 1, 60) &&
+                         incoming().timestamp is int && incoming().timestamp >= 0 &&
+                         incoming().isRead is bool &&
+                         hasValidTimestampsOnCreate(incoming());
+        allow update: if isGoogleOwner(userId) && isValidId(notificationId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['isRead', 'updatedAt']) &&
+                         incoming().isRead is bool &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isGoogleOwner(userId) && isValidId(notificationId);
+      }
+
+      // --- NOTIFICATION PREFERENCES (existing settings) ---
       match /notifications/{notificationId} {
         allow get: if isOwner(userId) && isValidId(notificationId);
         allow list: if isOwner(userId);

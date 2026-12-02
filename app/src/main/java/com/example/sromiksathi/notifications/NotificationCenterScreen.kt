@@ -46,6 +46,7 @@ fun NotificationCenterScreen(
     notifications: List<AppNotification>,
     language: AppLanguage,
     onBack: () -> Unit,
+    onOpen: (AppNotification) -> Unit,
     onMarkAllRead: () -> Unit,
     onMarkRead: (String) -> Unit,
     onDelete: (String) -> Unit,
@@ -101,7 +102,7 @@ fun NotificationCenterScreen(
                                 else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                             ),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().clickable { onMarkRead(item.id) }
+                            modifier = Modifier.fillMaxWidth().clickable { onOpen(item) }
                         ) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.Top) {
                                 BoxDot(isUnread = !item.isRead)

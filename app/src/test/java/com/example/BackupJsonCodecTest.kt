@@ -45,6 +45,40 @@ class BackupJsonCodecTest {
         assertEquals("user_beta", otDocs[0].second["userId"])
     }
 
+    @Test
+    fun `notification history is exported and restored with ownership rewritten`() {
+        val json = BackupJsonCodec.buildExportJson(
+            uid = "source_user",
+            exportedAt = "02-12-2026",
+            profileData = null,
+            collectionDocs = mapOf(
+                "notification_history" to listOf(
+                    "notice_1" to mapOf(
+                        "userId" to "source_user",
+                        "title" to "Salary reminder",
+                        "body" to "Your salary is ready",
+                        "kind" to "SALARY",
+                        "timestamp" to 1796217600000L,
+                        "isRead" to true
+                    )
+                )
+            )
+        )
+
+        assertTrue(json.contains("\"notification_history\""))
+        val parsed = BackupJsonCodec.parseBackupForRestore(json, targetUid = "target_user")
+        val history = parsed.collections.first { it.collection == "notification_history" }.docs
+
+        assertEquals(1, history.size)
+        assertEquals("notice_1", history[0].first)
+        assertEquals("target_user", history[0].second["userId"])
+        assertEquals("Salary reminder", history[0].second["title"])
+        assertEquals("Your salary is ready", history[0].second["body"])
+        assertEquals("SALARY", history[0].second["kind"])
+        assertEquals(1796217600000L, history[0].second["timestamp"])
+        assertEquals(true, history[0].second["isRead"])
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `parseBackupForRestore rejects non-Sromik-Sathi JSON files`() {
         BackupJsonCodec.parseBackupForRestore("""{"app":"OtherApp"}""", targetUid = "u1")

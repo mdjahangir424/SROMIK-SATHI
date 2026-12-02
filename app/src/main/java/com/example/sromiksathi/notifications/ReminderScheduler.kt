@@ -78,13 +78,13 @@ object ReminderScheduler {
         )
 
         val publicVersion = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher_round)
+            .setSmallIcon(R.drawable.ic_stat_notification)
             .setContentTitle(context.getString(R.string.app_name))
             .setContentText("আপনার একটি নির্ধারিত হিসাব রিমাইন্ডার রয়েছে।")
             .build()
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher_round)
+            .setSmallIcon(R.drawable.ic_stat_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

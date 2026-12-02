@@ -91,6 +91,8 @@ dependencies {
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   implementation("androidx.biometric:biometric:1.1.0")
+  // Needed so lint accepts registerForActivityResult in FragmentActivity (requires >= 1.3.0).
+  implementation("androidx.fragment:fragment-ktx:1.8.5")
   implementation("androidx.lifecycle:lifecycle-process:2.8.7")
   // implementation(libs.androidx.camera.camera2)
   // implementation(libs.androidx.camera.core)

@@ -446,7 +446,7 @@ fun HelpSupportDialog(
                     onClick = {
                         launchSupportEmail(
                             context = context,
-                            subject = "Sromik Sathi Support (v${BuildConfig.VERSION_NAME})",
+                            subject = "Overtime BD Support (v${BuildConfig.VERSION_NAME})",
                             body = ""
                         )
                     },
@@ -513,7 +513,7 @@ fun FeedbackDialog(
                     } else {
                         val launched = launchSupportEmail(
                             context = context,
-                            subject = "Sromik Sathi [$selectedCategory] v${BuildConfig.VERSION_NAME}",
+                            subject = "Overtime BD [$selectedCategory] v${BuildConfig.VERSION_NAME}",
                             body = trimmed
                         )
                         onDismiss()
@@ -583,7 +583,7 @@ fun AppLockGateScreen(
                         }
                     }
                     Text(
-                        text = if (isBn) "শ্রমিক সাথী লক করা আছে" else "Sromik Sathi Locked",
+                        text = if (isBn) "ওভারটাইম বিডি লক করা আছে" else "Overtime BD Locked",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center

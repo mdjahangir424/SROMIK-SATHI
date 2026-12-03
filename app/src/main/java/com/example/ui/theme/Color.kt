@@ -2,7 +2,7 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Sromik Sathi — Premium Blue Finance design system.
+// Overtime BD — Premium Blue Finance design system.
 // Keep these public names stable: existing screens and charts reference them.
 
 // Brand palette

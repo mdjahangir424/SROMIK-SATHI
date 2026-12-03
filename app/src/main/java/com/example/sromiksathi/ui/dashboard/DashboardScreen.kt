@@ -134,7 +134,7 @@ fun DashboardScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (language == AppLanguage.BN) "শ্রমিক সাথী" else "Sromik Sathi",
+                                        text = if (language == AppLanguage.BN) "ওভারটাইম বিডি" else "Overtime BD",
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary

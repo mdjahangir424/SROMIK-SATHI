@@ -102,9 +102,9 @@ data class AppStrings(
 object StringsProvider {
     val bengali = AppStrings(
         language = AppLanguage.BN,
-        appName = "শ্রমিক সাথী",
+        appName = "ওভারটাইম বিডি",
         appTagline = "গার্মেন্টস শ্রমিকদের বেতন, ওভারটাইম ও দৈনন্দিন হিসাবের নির্ভরযোগ্য সাথী",
-        signInTitle = "শ্রমিক সাথী-তে স্বাগতম",
+        signInTitle = "ওভারটাইম বিডি-তে স্বাগতম",
         signInSubtitle = "আপনার বেতন, ওভারটাইম, হাজিরা, দোকানের বাকি ও ধার-দেনার হিসাব নিরাপদে সংরক্ষণ করতে গুগল দিয়ে লগইন করুন।",
         signInButton = "গুগল দিয়ে লগইন করুন",
         signInDisclaimer = "এই অ্যাপটি বাংলাদেশ সরকার, ন্যূনতম মজুরি বোর্ড বা বিজিএমইএ-এর সাথে কোনো সরকারিভাবে যুক্ত নয়। এটি ব্যক্তিগত হিসাব সংরক্ষণের অ্যাপ।",
@@ -187,9 +187,9 @@ object StringsProvider {
 
     val english = AppStrings(
         language = AppLanguage.EN,
-        appName = "Sromik Sathi",
+        appName = "Overtime BD",
         appTagline = "Reliable salary, overtime & daily ledger companion for garment workers",
-        signInTitle = "Welcome to Sromik Sathi",
+        signInTitle = "Welcome to Overtime BD",
         signInSubtitle = "Sign in with Google to securely store and sync your salary, overtime, attendance, shop credit and loans.",
         signInButton = "Sign in with Google",
         signInDisclaimer = "This app is not officially affiliated with the Bangladesh Government, Minimum Wage Board, or BGMEA. It is a personal financial record-keeping tool.",

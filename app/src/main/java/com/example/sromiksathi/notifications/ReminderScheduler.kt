@@ -75,7 +75,7 @@ object ReminderScheduler {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "শ্রমিক সাথী রিমাইন্ডার",
+                "ওভারটাইম বিডি রিমাইন্ডার",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "বেতন, ওভারটাইম, দোকানের বাকি ও ধার-দেনা রিমাইন্ডার"

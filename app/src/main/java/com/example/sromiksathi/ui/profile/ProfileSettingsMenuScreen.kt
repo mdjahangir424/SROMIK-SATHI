@@ -440,7 +440,7 @@ fun ProfileSettingsCategoryScreen(
                     item {
                         SettingsCard {
                             Text(if (bn) "নীতিমালা ও আইনি তথ্য" else "Policies & legal information", fontWeight = FontWeight.Bold)
-                            Text(if (bn) "শ্রমিক সাথী ব্যবহারের নীতিমালা, শর্তাবলি এবং আপনার ডেটা নিয়ন্ত্রণের তথ্য পড়ুন।" else "Read the policies, terms and information about controlling your data in Sromik Sathi.")
+                            Text(if (bn) "ওভারটাইম বিডি ব্যবহারের নীতিমালা, শর্তাবলি এবং আপনার ডেটা নিয়ন্ত্রণের তথ্য পড়ুন।" else "Read the policies, terms and information about controlling your data in Overtime BD.")
                             val legalItems = listOf(
                                 Triple("privacy", if (bn) "গোপনীয়তা নীতি" else "Privacy Policy", if (bn) "কোন তথ্য কীভাবে ব্যবহার ও সংরক্ষণ করা হয়" else "How your information is used and stored"),
                                 Triple("delete-account", if (bn) "অ্যাকাউন্ট ও ডেটা মুছে ফেলুন" else "Delete Account & Data", if (bn) "অ্যাকাউন্ট এবং সংরক্ষিত তথ্য মুছে ফেলার নিয়ম" else "How to delete your account and stored data"),
@@ -479,7 +479,7 @@ fun ProfileSettingsCategoryScreen(
                             Text(if (bn) "অ্যাপ লক: Security বিভাগে PIN সেট করে Fingerprint ও Auto-lock চালু করুন।" else "App lock: set a PIN in Security, then configure fingerprint and auto-lock.")
                             HorizontalDivider()
                             Button(onClick = {
-                                if (!launchSupportEmail(context, "Sromik Sathi support", "")) onShowMessage(if (bn) "ইমেইল অ্যাপ পাওয়া যায়নি।" else "No email app found.")
+                                if (!launchSupportEmail(context, "Overtime BD support", "")) onShowMessage(if (bn) "ইমেইল অ্যাপ পাওয়া যায়নি।" else "No email app found.")
                             }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ইমেইলে যোগাযোগ করুন" else "Contact us by email") }
                             OutlinedButton(onClick = {
                                 if (!launchPlayStoreRating(context)) onShowMessage(if (bn) "Play Store খোলা যায়নি।" else "Could not open Play Store.")

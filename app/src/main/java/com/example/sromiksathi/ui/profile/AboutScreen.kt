@@ -80,7 +80,7 @@ fun AboutScreen(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = "শ্রমিক সাথী",
+                        text = "ওভারটাইম বিডি",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary

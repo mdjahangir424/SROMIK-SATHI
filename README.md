@@ -1,4 +1,4 @@
-# শ্রমিক সাথী | Sromik Sathi
+# ওভারটাইম বিডি | Overtime BD
 
 <p align="center">
   <strong>শ্রমজীবী মানুষের দৈনন্দিন কাজ, আয় ও ব্যক্তিগত হিসাব রাখার সহজ Android অ্যাপ</strong>
@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Backend-Firebase-FFCA28?logo=firebase&logoColor=black" alt="Firebase" />
 </p>
 
-**শ্রমিক সাথী (Sromik Sathi)** একটি Android অ্যাপ, যার মাধ্যমে শ্রমজীবী মানুষ দৈনন্দিন উপস্থিতি, ওভারটাইম, বেতন এবং ব্যক্তিগত আয়-ব্যয়ের হিসাব এক জায়গায় সংরক্ষণ ও পর্যালোচনা করতে পারেন।
+**ওভারটাইম বিডি (Overtime BD)** একটি Android অ্যাপ, যার মাধ্যমে শ্রমজীবী মানুষ দৈনন্দিন উপস্থিতি, ওভারটাইম, বেতন এবং ব্যক্তিগত আয়-ব্যয়ের হিসাব এক জায়গায় সংরক্ষণ ও পর্যালোচনা করতে পারেন।
 
 > **Project status:** Active development
 
@@ -175,5 +175,5 @@ Bug report, feature suggestion বা code contribution স্বাগত। �
 ---
 
 <p align="center">
-  <strong>শ্রমিক সাথী — আপনার কাজ ও হিসাব, আপনার হাতেই।</strong>
+  <strong>ওভারটাইম বিডি — আপনার কাজ ও হিসাব, আপনার হাতেই।</strong>
 </p>

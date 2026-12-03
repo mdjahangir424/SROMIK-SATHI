@@ -46,7 +46,7 @@ def shot(i, name, head, sub):
 <rect width="{W}" height="{H}" fill="url(#bgmain)"/><rect width="{W}" height="{H}" fill="url(#glow)"/>
 <circle cx="980" cy="1640" r="330" fill="#fff" fill-opacity=".06"/><circle cx="90" cy="1200" r="190" fill="#fff" fill-opacity=".05"/>
 <clipPath id="ic1"><rect x="60" y="62" width="64" height="64" rx="15"/></clipPath><image x="60" y="62" width="64" height="64" clip-path="url(#ic1)" xlink:href="data:image/png;base64,{ICON_B64}"/>
-{t(142, 108, "শ্রমিক সাথী", 38, 700, "#FFFFFF", "start")}
+{t(142, 108, "ওভারটাইম বিডি", 38, 700, "#FFFFFF", "start")}
 {t(W/2, 236, head, 70, 700, "#FFFFFF")}
 {t(W/2, 306, sub, 36, 400, "#DCE9FF")}
 {body}
@@ -67,7 +67,7 @@ def feature():
 <rect width="{W}" height="{H}" fill="url(#bgmain)"/><rect width="{W}" height="{H}" fill="url(#glow)"/>
 <circle cx="900" cy="470" r="260" fill="#fff" fill-opacity=".07"/><circle cx="40" cy="480" r="150" fill="#fff" fill-opacity=".05"/>
 <clipPath id="ic2"><rect x="64" y="96" width="112" height="112" rx="26"/></clipPath><image x="64" y="96" width="112" height="112" clip-path="url(#ic2)" xlink:href="data:image/png;base64,{ICON_B64}"/>
-{t(204, 170, "শ্রমিক সাথী", 80, 700, "#FFFFFF", "start")}
+{t(204, 170, "ওভারটাইম বিডি", 80, 700, "#FFFFFF", "start")}
 {t(64, 276, "আপনার কাজ, আপনার সাথী", 36, 400, "#DCE9FF", "start")}
 {t(64, 352, "বেতন  •  ওভারটাইম  •  দোকানের বাকি  •  ধার-দেনা", 25, 700, "#FFFFFF", "start")}
 {t(64, 392, "গার্মেন্টস শ্রমিকদের জন্য সহজ বাংলা হিসাব খাতা", 22, 400, "#DCE9FF", "start")}

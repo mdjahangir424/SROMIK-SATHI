@@ -104,7 +104,7 @@ cd SROMIK-SATHI
 ### Firebase configuration
 
 1. Firebase Console-এ একটি Firebase project তৈরি বা ব্যবহার করুন।
-2. Android app-এর package name হিসেবে `com.aistudio.sromiksathi.rmgbdk` ব্যবহার করে অ্যাপটি রেজিস্টার করুন।
+2. Android app-এর package name হিসেবে `com.jahangir.sromiksathi` ব্যবহার করে অ্যাপটি রেজিস্টার করুন।
 3. Firebase থেকে পাওয়া `google-services.json` ফাইলটি `app/google-services.json` পথে রাখুন।
 4. Firebase Authentication-এ প্রয়োজনীয় Sign-in provider চালু করুন এবং Google Sign-In-এর জন্য সংশ্লিষ্ট SHA certificate fingerprint যোগ করুন।
 5. Cloud Firestore চালু করুন। Repository-এর `firestore.rules` ফাইলে থাকা rules Firebase project-এ deploy করুন।

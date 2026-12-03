@@ -92,7 +92,7 @@ jobs:
           oauth_types = sorted({o.get("client_type") for c in clients for o in c.get("oauth_client", [])})
           print("Firebase package names:", package_names)
           print("OAuth client types present:", oauth_types)
-          if "com.aistudio.sromiksathi.rmgbdk" not in package_names:
+          if "com.jahangir.sromiksathi" not in package_names:
               raise SystemExit("Firebase config does not contain the app package name.")
           PY
       - name: Run unit tests

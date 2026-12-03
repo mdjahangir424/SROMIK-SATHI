@@ -67,7 +67,7 @@ def feature():
 <rect width="{W}" height="{H}" fill="url(#bgmain)"/><rect width="{W}" height="{H}" fill="url(#glow)"/>
 <circle cx="900" cy="470" r="260" fill="#fff" fill-opacity=".07"/><circle cx="40" cy="480" r="150" fill="#fff" fill-opacity=".05"/>
 <clipPath id="ic2"><rect x="64" y="96" width="112" height="112" rx="26"/></clipPath><image x="64" y="96" width="112" height="112" clip-path="url(#ic2)" xlink:href="data:image/png;base64,{ICON_B64}"/>
-{t(204, 170, "Overtime BD", 80, 700, "#FFFFFF", "start")}
+{t(204, 170, "Overtime BD", 58, 700, "#FFFFFF", "start")}
 {t(64, 276, "আপনার কাজ, আপনার সাথী", 36, 400, "#DCE9FF", "start")}
 {t(64, 352, "বেতন  •  ওভারটাইম  •  দোকানের বাকি  •  ধার-দেনা", 25, 700, "#FFFFFF", "start")}
 {t(64, 392, "গার্মেন্টস শ্রমিকদের জন্য সহজ বাংলা হিসাব খাতা", 22, 400, "#DCE9FF", "start")}

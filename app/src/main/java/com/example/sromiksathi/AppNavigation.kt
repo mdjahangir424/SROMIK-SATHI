@@ -823,7 +823,15 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                     else navController.navigate("legal/$document")
                                 },
                                 onEditProfile = { navController.navigate(Routes.PROFILE_DETAILS) },
-                                onShowMessage = { viewModel.postMessage(it) }
+                                onShowMessage = { viewModel.postMessage(it) },
+                                onSignOut = { AuthHelper.signOut(credentialManager, scope) },
+                                onDeleteAccount = {
+                                    requireGoogleAuth {
+                                        viewModel.deleteAccount {
+                                            scope.launch { AuthHelper.clearCredentialStateOnly(credentialManager) }
+                                        }
+                                    }
+                                }
                             )
                         }
 

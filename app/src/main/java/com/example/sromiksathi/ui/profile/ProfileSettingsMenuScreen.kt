@@ -18,7 +18,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContactEmergency
@@ -32,7 +38,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +52,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +98,7 @@ fun ProfileSettingsHubScreen(
         ProfileMenuItem("backup", "ব্যাকআপ ও ডেটা ব্যবস্থাপনা", "Backup & Data Management", "ব্যাকআপ, রিস্টোর ও রিপোর্ট এক্সপোর্ট", "Backup, restore and report exports", Icons.Filled.Backup),
         ProfileMenuItem("history", "উপস্থিতি ও বেতনের ইতিহাস", "Attendance & Salary History", "উপস্থিতি ও বেতনের রেকর্ড", "Attendance and salary records", Icons.Filled.CalendarMonth),
         ProfileMenuItem("activity", "অ্যাকাউন্ট কার্যক্রম", "Account Activity", "সাম্প্রতিক অ্যাকাউন্ট কার্যক্রম", "Recent account activity", Icons.Filled.History),
+        ProfileMenuItem("account", "অ্যাকাউন্ট", "Account", "লগ আউট ও অ্যাকাউন্ট মুছে ফেলা", "Sign out and delete account", Icons.Filled.ManageAccounts),
         ProfileMenuItem("help", "সাহায্য ও সাপোর্ট", "Help & Support", "সহায়তা, নির্দেশনা ও যোগাযোগ", "Guidance and contact", Icons.Filled.SupportAgent),
         ProfileMenuItem("legal", "আইনি তথ্য ও অ্যাপ সম্পর্কে", "Legal & About", "গোপনীয়তা, শর্তাবলি ও ডেটা মুছে ফেলার তথ্য", "Privacy, terms and data deletion information", Icons.Filled.Badge)
     )
@@ -112,8 +129,19 @@ fun ProfileSettingsHubScreen(
                 }
             }
         }
-        items(menuItems.size) { index ->
-            val item = menuItems[index]
+        val groups = listOf(
+            Triple("আমার তথ্য", "My information", listOf("personal")),
+            Triple("অ্যাপ", "App", listOf("preferences", "financial", "notifications")),
+            Triple("নিরাপত্তা ও ডেটা", "Security & data", listOf("security", "backup", "history", "activity", "account")),
+            Triple("সহায়তা", "Support", listOf("help", "legal"))
+        )
+        groups.forEach { (titleBn, titleEn, keys) ->
+            item {
+                Text(if (bn) titleBn else titleEn, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+            }
+            val groupItems = keys.mapNotNull { key -> menuItems.firstOrNull { it.key == key } }
+            items(groupItems.size) { index ->
+                val item = groupItems[index]
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onOpenSection(item.key) },
                 shape = RoundedCornerShape(18.dp),
@@ -128,6 +156,7 @@ fun ProfileSettingsHubScreen(
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
             }
         }
     }
@@ -157,7 +186,9 @@ fun ProfileSettingsCategoryScreen(
     onOpenHistory: () -> Unit,
     onOpenLegalDocument: (String) -> Unit,
     onEditProfile: () -> Unit,
-    onShowMessage: (String) -> Unit
+    onShowMessage: (String) -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit
 ) {
     val bn = language == AppLanguage.BN
     val title = when (section) {
@@ -169,6 +200,7 @@ fun ProfileSettingsCategoryScreen(
         "backup" -> if (bn) "ব্যাকআপ ও ডেটা ব্যবস্থাপনা" else "Backup & Data Management"
         "history" -> if (bn) "উপস্থিতি ও বেতনের ইতিহাস" else "Attendance & Salary History"
         "activity" -> if (bn) "অ্যাকাউন্ট কার্যক্রম" else "Account Activity"
+        "account" -> if (bn) "অ্যাকাউন্ট" else "Account"
         "legal" -> if (bn) "আইনি তথ্য ও অ্যাপ সম্পর্কে" else "Legal & About"
         else -> if (bn) "সাহায্য ও সাপোর্ট" else "Help & Support"
     }
@@ -180,6 +212,17 @@ fun ProfileSettingsCategoryScreen(
     var showPinDialog by remember { mutableStateOf(false) }
     var pendingCsv by remember { mutableStateOf("") }
     val context = LocalContext.current
+    var notificationsAllowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     val csvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
@@ -199,7 +242,7 @@ fun ProfileSettingsCategoryScreen(
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(title) }, navigationIcon = {
-            TextButton(onClick = onBack) { Text(if (bn) "ফিরে যান" else "Back") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = if (bn) "ফিরে যান" else "Back") }
         })
     }) { padding ->
         LazyColumn(
@@ -245,7 +288,7 @@ fun ProfileSettingsCategoryScreen(
                             HorizontalDivider()
                             Text(if (bn) "থিম" else "Theme", fontWeight = FontWeight.Bold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ThemeMode.entries.forEach { mode -> FilterChip(selected = settings.themeMode == mode, onClick = { onSetTheme(mode) }, label = { Text(mode.name) }) }
+                                ThemeMode.entries.forEach { mode -> FilterChip(selected = settings.themeMode == mode, onClick = { onSetTheme(mode) }, label = { Text(when (mode) { ThemeMode.SYSTEM -> if (bn) "সিস্টেম" else "System"; ThemeMode.LIGHT -> if (bn) "হালকা" else "Light"; ThemeMode.DARK -> if (bn) "গাঢ়" else "Dark" }) }) }
                             }
                             HorizontalDivider()
                             Text(if (bn) "লেখার আকার" else "Font size", fontWeight = FontWeight.Bold)
@@ -261,10 +304,11 @@ fun ProfileSettingsCategoryScreen(
                             Text(if (bn) "বেতন ও হিসাবের সময়সীমা" else "Salary & financial cycle", fontWeight = FontWeight.Bold)
                             OutlinedTextField(salaryDay, { salaryDay = it.filter(Char::isDigit).take(2) }, label = { Text(if (bn) "বেতন প্রদানের দিন (১-৩১)" else "Salary payment day (1-31)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             OutlinedTextField(monthStart, { monthStart = it.filter(Char::isDigit).take(2) }, label = { Text(if (bn) "হিসাবের মাস শুরুর দিন (১-২৮)" else "Financial month start (1-28)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            Text(if (bn) "হিসাবের মাস শুরু ২৮-এর মধ্যে রাখা হয়, যাতে সব মাসে (ফেব্রুয়ারিসহ) দিনটি থাকে। বেতনের দিন ৩১ দিলে ছোট মাসে মাসের শেষ দিনে রিমাইন্ডার আসবে।" else "Month start is limited to 28 so the day exists in every month, including February. A salary day of 31 reminds you on the last day of shorter months.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Button(onClick = {
                                 val s = salaryDay.toIntOrNull(); val m = monthStart.toIntOrNull()
-                                if (s in 1..31 && m in 1..28) onSetFinancialPreferences(s!!, m!!)
-                                else onShowMessage(if (bn) "সঠিক দিন লিখুন।" else "Enter valid days.")
+                                if (s in 1..31 && m in 1..28) { onSetFinancialPreferences(s!!, m!!); onShowMessage(if (bn) "সংরক্ষণ হয়েছে।" else "Saved.") }
+                                else onShowMessage(if (bn) "বেতনের দিন ১–৩১ এবং হিসাবের মাস শুরু ১–২৮-এর মধ্যে লিখুন।" else "Salary day must be 1–31 and month start 1–28.")
                             }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "সংরক্ষণ" else "Save preferences") }
                         }
                     }
@@ -280,6 +324,24 @@ fun ProfileSettingsCategoryScreen(
                             HorizontalDivider()
                             SettingsSwitch(if (bn) "নোটিফিকেশন সাউন্ড" else "Notification sound", settings.notificationSoundEnabled) { onSetNotificationDelivery(it, settings.notificationVibrationEnabled) }
                             SettingsSwitch(if (bn) "ভাইব্রেশন" else "Vibration", settings.notificationVibrationEnabled) { onSetNotificationDelivery(settings.notificationSoundEnabled, it) }
+                            HorizontalDivider()
+                            SettingsSwitch(if (bn) "লক স্ক্রিনে টাকার অঙ্ক দেখান" else "Show amounts on lock screen", settings.showAmountsOnLockScreen) {
+                                onUpdateReminders(settings.dailyOtReminderEnabled, settings.salaryReminderEnabled, settings.shopDueReminderEnabled, settings.loanDueReminderEnabled, it)
+                            }
+                        }
+                    }
+                    item {
+                        SettingsCard {
+                            Text(if (bn) "কখন রিমাইন্ডার আসবে" else "When reminders arrive", fontWeight = FontWeight.Bold)
+                            Text(if (bn) "• দৈনিক ওভারটাইম: প্রতিদিন রাত ৮টা\n• বেতন: বেতনের দিন সকাল ৯টা\n• দোকানের বাকি ও ধার-দেনা: প্রতি শুক্রবার সকাল ১০টা" else "• Daily overtime: every day at 8 PM\n• Salary: 9 AM on your salary day\n• Shop dues & loans: every Friday at 10 AM", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            HorizontalDivider()
+                            SettingsValue(if (bn) "ফোনের নোটিফিকেশন অনুমতি" else "Phone notification permission", if (notificationsAllowed) (if (bn) "চালু আছে" else "Allowed") else (if (bn) "বন্ধ — রিমাইন্ডার দেখা যাবে না" else "Blocked — reminders will not show"))
+                            if (!notificationsAllowed) {
+                                Button(onClick = {
+                                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    runCatching { context.startActivity(intent) }
+                                }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ফোনের সেটিংসে গিয়ে চালু করুন" else "Turn on in phone settings") }
+                            }
                         }
                     }
                 }
@@ -288,15 +350,20 @@ fun ProfileSettingsCategoryScreen(
                         SettingsCard {
                             Text(if (bn) "অ্যাপ নিরাপত্তা" else "App security", fontWeight = FontWeight.Bold)
                             SettingsValue(if (bn) "অ্যাপ লক" else "App lock", if (settings.appLockPinHash.isBlank()) if (bn) "বন্ধ" else "Off" else if (bn) "চালু" else "On")
-                            Button(onClick = { showPinDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "পিন সেট / পরিবর্তন" else "Set / change PIN") }
-                            SettingsSwitch(if (bn) "লক স্ক্রিনে টাকার অঙ্ক দেখান" else "Show amounts on lock screen", settings.showAmountsOnLockScreen) {
-                                onUpdateReminders(settings.dailyOtReminderEnabled, settings.salaryReminderEnabled, settings.shopDueReminderEnabled, settings.loanDueReminderEnabled, it)
+                            Button(onClick = { showPinDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(if (settings.appLockPinHash.isBlank()) (if (bn) "পিন সেট করুন" else "Set PIN") else (if (bn) "পিন পরিবর্তন / অ্যাপ লক বন্ধ" else "Change PIN / turn off")) }
+                            SettingsSwitch(
+                                if (bn) "ফিঙ্গারপ্রিন্ট আনলক" else "Fingerprint unlock",
+                                settings.biometricUnlockEnabled,
+                                enabled = settings.appLockPinHash.isNotBlank()
+                            ) { onSetBiometric(it) }
+                            if (settings.appLockPinHash.isBlank()) {
+                                Text(if (bn) "ফিঙ্গারপ্রিন্ট চালু করতে আগে পিন সেট করুন।" else "Set a PIN first to enable fingerprint unlock.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            SettingsSwitch(if (bn) "ফিঙ্গারপ্রিন্ট আনলক" else "Fingerprint unlock", settings.biometricUnlockEnabled) { onSetBiometric(it) }
                             Text(if (bn) "অটো-লক সময়" else "Auto-lock timeout", fontWeight = FontWeight.SemiBold)
+                            Text(if (bn) "অ্যাপ থেকে বের হয়ে কতক্ষণ পর আবার পিন চাইবে" else "How long after leaving the app before the PIN is asked again", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(0, 15, 30, 60, 120, 300).forEach { seconds ->
-                                    FilterChip(selected = settings.autoLockTimeoutSeconds == seconds, onClick = { onSetAutoLock(seconds) }, label = { Text(if(seconds==0) if(bn) "তাৎক্ষণিক" else "Now" else "${seconds/60}m") })
+                                    FilterChip(selected = settings.autoLockTimeoutSeconds == seconds, onClick = { onSetAutoLock(seconds) }, label = { Text(when { seconds == 0 -> if (bn) "তাৎক্ষণিক" else "Now"; seconds < 60 -> if (bn) "$seconds সেকেন্ড" else "${seconds}s"; else -> if (bn) "${seconds / 60} মিনিট" else "${seconds / 60}m" }) })
                                 }
                             }
                         }
@@ -317,7 +384,7 @@ fun ProfileSettingsCategoryScreen(
                                     val amount = if (record.actualSlipSalary > 0) record.actualSlipSalary else record.estimatedNetSalary
                                     rows += listOf("Salary", record.monthKey, amount.toString()).joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" }
                                 }
-                                pendingCsv = rows.joinToString("\\r\\n")
+                                pendingCsv = rows.joinToString("\r\n")
                                 csvLauncher.launch("sromik_sathi_history.csv")
                             }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "Excel Export (CSV)" else "Export for Excel (CSV)") }
                         }
@@ -351,6 +418,24 @@ fun ProfileSettingsCategoryScreen(
                         }
                     }
                 }
+                "account" -> {
+                    item {
+                        SettingsCard {
+                            Text(if (bn) "অ্যাকাউন্ট" else "Account", fontWeight = FontWeight.Bold)
+                            Text(if (bn) "সাইন আউট করলে আপনার ডেটা মুছে যায় না; আবার সাইন ইন করলেই ফিরে পাবেন।" else "Signing out does not delete your data; sign in again to get it back.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = { showSignOutConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "লগ আউট" else "Sign out") }
+                        }
+                    }
+                    item {
+                        SettingsCard {
+                            Text(if (bn) "অ্যাকাউন্ট ও সব ডেটা মুছে ফেলুন" else "Delete account & all data", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                            Text(if (bn) "এতে আপনার অ্যাকাউন্ট ও ক্লাউডে থাকা সব ডেটা স্থায়ীভাবে মুছে যাবে এবং ফেরানো যাবে না। আগে ব্যাকআপ নিয়ে রাখতে পারেন। নিরাপত্তার জন্য সম্প্রতি Google দিয়ে সাইন ইন করা থাকতে হয়।" else "This permanently deletes your account and all cloud data and cannot be undone. You can take a backup first. For safety you must have signed in with Google recently.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = onOpenBackup, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "আগে ব্যাকআপ নিন" else "Back up first") }
+                            Button(onClick = { showDeleteConfirm = true }, modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text(if (bn) "অ্যাকাউন্ট মুছে ফেলুন" else "Delete account") }
+                            TextButton(onClick = { onOpenLegalDocument("delete-account") }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ডেটা মুছে ফেলার নীতি পড়ুন" else "Read the data deletion policy") }
+                        }
+                    }
+                }
                 "legal" -> {
                     item {
                         SettingsCard {
@@ -370,7 +455,7 @@ fun ProfileSettingsCategoryScreen(
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                                 ) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        Icon(Icons.Filled.Badge, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Icon(when (document) { "privacy" -> Icons.Filled.PrivacyTip; "delete-account" -> Icons.Filled.DeleteForever; "terms" -> Icons.Filled.Description; else -> Icons.Filled.Info }, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                             Text(title, fontWeight = FontWeight.SemiBold)
                                             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -392,12 +477,37 @@ fun ProfileSettingsCategoryScreen(
                             Text(if (bn) "উপস্থিতি ও বেতন: ক্যালেন্ডার থেকে দৈনিক উপস্থিতি এবং মাসভিত্তিক বেতন দেখুন।" else "Attendance & salary: use Calendar to review daily attendance and monthly salary.")
                             Button(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "উপস্থিতির ক্যালেন্ডার খুলুন" else "Open attendance calendar") }
                             Text(if (bn) "অ্যাপ লক: Security বিভাগে PIN সেট করে Fingerprint ও Auto-lock চালু করুন।" else "App lock: set a PIN in Security, then configure fingerprint and auto-lock.")
+                            HorizontalDivider()
+                            Button(onClick = {
+                                if (!launchSupportEmail(context, "Sromik Sathi support", "")) onShowMessage(if (bn) "ইমেইল অ্যাপ পাওয়া যায়নি।" else "No email app found.")
+                            }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "ইমেইলে যোগাযোগ করুন" else "Contact us by email") }
+                            OutlinedButton(onClick = {
+                                if (!launchPlayStoreRating(context)) onShowMessage(if (bn) "Play Store খোলা যায়নি।" else "Could not open Play Store.")
+                            }, modifier = Modifier.fillMaxWidth()) { Text(if (bn) "অ্যাপটি রেট করুন" else "Rate the app") }
                             Text(if (bn) "অতিরিক্ত সহায়তার জন্য অ্যাপের Feedback অপশন ব্যবহার করুন।" else "For further assistance, use the app's Feedback option.")
                         }
                     }
                 }
             }
         }
+    }
+    if (showSignOutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirm = false },
+            title = { Text(if (bn) "লগ আউট করবেন?" else "Sign out?") },
+            text = { Text(if (bn) "আপনার ডেটা মুছবে না। আবার সাইন ইন করলে ফিরে পাবেন।" else "Your data stays safe. Sign in again to continue.") },
+            confirmButton = { TextButton(onClick = { showSignOutConfirm = false; onSignOut() }) { Text(if (bn) "লগ আউট" else "Sign out") } },
+            dismissButton = { TextButton(onClick = { showSignOutConfirm = false }) { Text(if (bn) "বাতিল" else "Cancel") } }
+        )
+    }
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(if (bn) "সব ডেটা স্থায়ীভাবে মুছবেন?" else "Permanently delete everything?", color = MaterialTheme.colorScheme.error) },
+            text = { Text(if (bn) "আপনার অ্যাকাউন্ট ও সব রেকর্ড মুছে যাবে। এটি ফেরানো যায় না।" else "Your account and all records will be erased. This cannot be undone.") },
+            confirmButton = { TextButton(onClick = { showDeleteConfirm = false; onDeleteAccount() }) { Text(if (bn) "হ্যাঁ, মুছে ফেলুন" else "Yes, delete", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(if (bn) "বাতিল" else "Cancel") } }
+        )
     }
     if (showPinDialog) {
         AppLockPinDialog(
@@ -431,9 +541,9 @@ private fun SettingsValue(label: String, value: String) {
 }
 
 @Composable
-private fun SettingsSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingsSwitch(label: String, checked: Boolean, enabled: Boolean = true, onCheckedChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }

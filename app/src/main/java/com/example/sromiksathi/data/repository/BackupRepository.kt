@@ -344,7 +344,7 @@ object BackupJsonCodec {
         val root = JsonParser(jsonText).parseRootObject()
         val appName = root["app"] as? String ?: ""
         if (appName != "Sromik Sathi") {
-            throw IllegalArgumentException("অবৈধ ব্যাকআপ ফাইল: ওভারটাইম বিডি ব্যাকআপ নয়।")
+            throw IllegalArgumentException("অবৈধ ব্যাকআপ ফাইল: Overtime BD ব্যাকআপ নয়।")
         }
 
         var skipped = 0

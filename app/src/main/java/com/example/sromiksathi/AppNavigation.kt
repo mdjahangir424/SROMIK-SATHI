@@ -432,7 +432,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
             onBiometricUnlock = { onError ->
                 BiometricAuth.authenticate(
                     context = context,
-                    title = "ওভারটাইম বিডি",
+                    title = "Overtime BD",
                     subtitle = "Unlock with fingerprint",
                     onSuccess = { sessionUnlocked = true },
                     onError = onError
@@ -494,7 +494,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
         drawerContent = {
             ModalDrawerSheet {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp)) {
-                    Text("ওভারটাইম বিডি", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                    Text("Overtime BD", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                     Text(
                         if (settings.language == AppLanguage.BN) "আপনার কাজ ও হিসাব, একসাথে" else "Work and finances, together",
                         style = MaterialTheme.typography.bodySmall,
@@ -546,7 +546,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            if (settings.language == AppLanguage.BN) "ওভারটাইম বিডি" else "Overtime BD",
+                            if (settings.language == AppLanguage.BN) "Overtime BD" else "Overtime BD",
                             fontWeight = FontWeight.Bold
                         )
                     },
@@ -808,7 +808,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                     if (!enabled) viewModel.setBiometricUnlockEnabled(false)
                                     else BiometricAuth.authenticate(
                                         context = context,
-                                        title = "ওভারটাইম বিডি",
+                                        title = "Overtime BD",
                                         subtitle = "Confirm to enable biometric unlock",
                                         onSuccess = {
                                             viewModel.setBiometricUnlockEnabled(true)
@@ -869,7 +869,7 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                     if (!enabled) viewModel.setBiometricUnlockEnabled(false)
                                     else BiometricAuth.authenticate(
                                         context = context,
-                                        title = "ওভারটাইম বিডি",
+                                        title = "Overtime BD",
                                         subtitle = "Confirm to enable biometric unlock",
                                         onSuccess = {
                                             viewModel.setBiometricUnlockEnabled(true)

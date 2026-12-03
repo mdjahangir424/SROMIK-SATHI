@@ -102,9 +102,9 @@ data class AppStrings(
 object StringsProvider {
     val bengali = AppStrings(
         language = AppLanguage.BN,
-        appName = "ওভারটাইম বিডি",
+        appName = "Overtime BD",
         appTagline = "গার্মেন্টস শ্রমিকদের বেতন, ওভারটাইম ও দৈনন্দিন হিসাবের নির্ভরযোগ্য সাথী",
-        signInTitle = "ওভারটাইম বিডি-তে স্বাগতম",
+        signInTitle = "Overtime BD-তে স্বাগতম",
         signInSubtitle = "আপনার বেতন, ওভারটাইম, হাজিরা, দোকানের বাকি ও ধার-দেনার হিসাব নিরাপদে সংরক্ষণ করতে গুগল দিয়ে লগইন করুন।",
         signInButton = "গুগল দিয়ে লগইন করুন",
         signInDisclaimer = "এই অ্যাপটি বাংলাদেশ সরকার, ন্যূনতম মজুরি বোর্ড বা বিজিএমইএ-এর সাথে কোনো সরকারিভাবে যুক্ত নয়। এটি ব্যক্তিগত হিসাব সংরক্ষণের অ্যাপ।",

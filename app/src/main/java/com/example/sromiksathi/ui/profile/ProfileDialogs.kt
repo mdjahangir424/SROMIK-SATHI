@@ -583,7 +583,7 @@ fun AppLockGateScreen(
                         }
                     }
                     Text(
-                        text = if (isBn) "ওভারটাইম বিডি লক করা আছে" else "Overtime BD Locked",
+                        text = if (isBn) "Overtime BD লক করা আছে" else "Overtime BD Locked",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center

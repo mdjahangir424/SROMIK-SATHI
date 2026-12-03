@@ -136,7 +136,7 @@ object PdfReportGenerator {
                 fun ensureSpace(needed: Float) {
                     if (y + needed > PAGE_HEIGHT - 54f) {
                         canvas.drawText(
-                            "Overtime BD | Page $pageNumber",
+                            (if (isBn) "ওভারটাইম বিডি | পৃষ্ঠা ${Formatters.toBanglaDigits(pageNumber.toString())}" else "Overtime BD | Page $pageNumber"),
                             MARGIN,
                             PAGE_HEIGHT - 24f,
                             mutedPaint
@@ -346,7 +346,7 @@ object PdfReportGenerator {
                     mutedPaint
                 )
 
-                canvas.drawText("Overtime BD | Page $pageNumber", MARGIN, PAGE_HEIGHT - 24f, mutedPaint)
+                canvas.drawText(if (isBn) "ওভারটাইম বিডি | পৃষ্ঠা ${Formatters.toBanglaDigits(pageNumber.toString())}" else "Overtime BD | Page $pageNumber", MARGIN, PAGE_HEIGHT - 24f, mutedPaint)
                 pdf.finishPage(page)
 
                 val outDir = File(context.cacheDir, "reports").apply { mkdirs() }

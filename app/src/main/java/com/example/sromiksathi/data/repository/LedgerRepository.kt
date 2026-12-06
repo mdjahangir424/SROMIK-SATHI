@@ -239,6 +239,52 @@ class LedgerRepository(
         }
     }
 
+    suspend fun updateShop(shop: ShopAccount, name: String, keeper: String, phone: String, address: String): Result<Unit> {
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        if (name.isBlank()) return Result.failure(IllegalArgumentException("দোকানের নাম লিখুন।"))
+        val ref = db.collection("users").document(uid).collection("shops").document(shop.id)
+        return try {
+            ref.update(mapOf("shopName" to name.trim().take(100), "shopkeeperName" to keeper.trim().take(100), "phoneNumber" to phone.trim().take(25), "address" to address.trim().take(200), "updatedAt" to FieldValue.serverTimestamp())).await()
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    suspend fun deleteShop(shopId: String): Result<Unit> {
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        return try {
+            val root = db.collection("users").document(uid)
+            val shopRef = root.collection("shops").document(shopId)
+            val txs = root.collection("shop_transactions").whereEqualTo("shopId", shopId).get().await()
+            txs.documents.chunked(400).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { batch.delete(it.reference) }
+                batch.commit().await()
+            }
+            shopRef.delete().await()
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    suspend fun deleteShopTransaction(transaction: ShopTransaction): Result<Unit> {
+        val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
+        val root = db.collection("users").document(uid)
+        val shopRef = root.collection("shops").document(transaction.shopId)
+        val txRef = root.collection("shop_transactions").document(transaction.id)
+        return try {
+            db.runTransaction { tr ->
+                val shopSnap = tr.get(shopRef)
+                val txSnap = tr.get(txRef)
+                if (!txSnap.exists()) return@runTransaction
+                val allTx = tr.get(root.collection("shop_transactions").whereEqualTo("shopId", transaction.shopId))
+                val opening = shopSnap.getDouble("openingBalance") ?: 0.0
+                val recomputed = allTx.documents.filter { it.id != transaction.id }.sumOf { it.getDouble("remainingDelta") ?: 0.0 } + opening
+                tr.delete(txRef)
+                if (shopSnap.exists()) tr.update(shopRef, mapOf("currentBalance" to clampMoney(recomputed), "updatedAt" to FieldValue.serverTimestamp()))
+            }.await()
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
     // --- PERSONAL LOANS ---
     fun observeLoans(userId: String): Flow<List<PersonalLoan>> =
         observeCollection(userId, "personal_loans", PersonalLoan::class.java) { list ->

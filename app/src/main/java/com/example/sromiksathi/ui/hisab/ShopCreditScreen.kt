@@ -68,11 +68,17 @@ fun ShopCreditScreen(
     onBack: () -> Unit,
     onCreateShop: (name: String, keeper: String, phone: String, address: String, opening: Double) -> Unit,
     onRecordPurchase: (shop: ShopAccount, date: String, product: String, qty: Double, unitPrice: Double, total: Double, paid: Double, notes: String) -> Unit,
-    onRecordPayment: (shop: ShopAccount, date: String, paid: Double, notes: String) -> Unit
+    onRecordPayment: (shop: ShopAccount, date: String, paid: Double, notes: String) -> Unit,
+    onUpdateShop: (shop: ShopAccount, name: String, keeper: String, phone: String, address: String) -> Unit,
+    onDeleteShop: (shopId: String) -> Unit,
+    onDeleteTransaction: (transaction: ShopTransaction) -> Unit
 ) {
     var showAddShopDialog by remember { mutableStateOf(false) }
     var purchaseTargetShop by remember { mutableStateOf<ShopAccount?>(null) }
     var paymentTargetShop by remember { mutableStateOf<ShopAccount?>(null) }
+    var editTargetShop by remember { mutableStateOf<ShopAccount?>(null) }
+    var deleteTargetShop by remember { mutableStateOf<ShopAccount?>(null) }
+    var deleteTargetTransaction by remember { mutableStateOf<ShopTransaction?>(null) }
 
     val totalBalance = shops.sumOf { it.currentBalance.coerceAtLeast(0.0) }
 
@@ -164,6 +170,10 @@ fun ShopCreditScreen(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    TextButton(onClick = { editTargetShop = shop }) { Text("এডিট") }
+                                    TextButton(onClick = { deleteTargetShop = shop }) { Text("দোকান ডিলিট", color = MaterialTheme.colorScheme.error) }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     Button(
                                         onClick = { purchaseTargetShop = shop },
                                         shape = RoundedCornerShape(12.dp),
@@ -223,12 +233,15 @@ fun ShopCreditScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                Column(horizontalAlignment = Alignment.End) {
                                 Text(
                                     text = (if (tx.remainingDelta >= 0) "+" else "") + Formatters.formatTaka(tx.remainingDelta, language),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (tx.remainingDelta > 0) ExpenseCoral else IncomeEmerald
                                 )
+                                TextButton(onClick = { deleteTargetTransaction = tx }) { Text("ডিলিট", color = MaterialTheme.colorScheme.error) }
+                                }
                             }
                         }
                     }
@@ -274,6 +287,35 @@ fun ShopCreditScreen(
             },
             dismissButton = { TextButton(onClick = { showAddShopDialog = false }) { Text(strings.cancel) } }
         )
+    }
+
+
+    editTargetShop?.let { shop ->
+        var name by remember(shop.id) { mutableStateOf(shop.shopName) }
+        var keeper by remember(shop.id) { mutableStateOf(shop.shopkeeperName) }
+        var phone by remember(shop.id) { mutableStateOf(shop.phoneNumber) }
+        var address by remember(shop.id) { mutableStateOf(shop.address) }
+        AlertDialog(onDismissRequest={editTargetShop=null}, title={Text("দোকানের তথ্য এডিট")},
+            text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                OutlinedTextField(value=name,onValueChange={name=it},label={Text("দোকানের নাম")},singleLine=true)
+                OutlinedTextField(value=keeper,onValueChange={keeper=it},label={Text("দোকানদারের নাম")},singleLine=true)
+                OutlinedTextField(value=phone,onValueChange={phone=it},label={Text("ফোন নম্বর")},singleLine=true)
+                OutlinedTextField(value=address,onValueChange={address=it},label={Text("ঠিকানা")},singleLine=true)
+            }},
+            confirmButton={Button(onClick={if(name.isNotBlank()){onUpdateShop(shop,name,keeper,phone,address);editTargetShop=null}}){Text(strings.save)}},
+            dismissButton={TextButton(onClick={editTargetShop=null}){Text(strings.cancel)}})
+    }
+    deleteTargetShop?.let { shop ->
+        AlertDialog(onDismissRequest={deleteTargetShop=null},title={Text("দোকান ও সব হিসাব ডিলিট করবেন?")},
+            text={Text("এই দোকান এবং এর সব বাকি ক্রয়, পরিশোধ ও লেনদেনের ইতিহাস স্থায়ীভাবে মুছে যাবে। এই কাজ ফিরিয়ে আনা যাবে না।")},
+            confirmButton={Button(onClick={onDeleteShop(shop.id);deleteTargetShop=null}){Text("হ্যাঁ, সব ডিলিট করুন")}},
+            dismissButton={TextButton(onClick={deleteTargetShop=null}){Text(strings.cancel)}})
+    }
+    deleteTargetTransaction?.let { tx ->
+        AlertDialog(onDismissRequest={deleteTargetTransaction=null},title={Text("লেনদেন ডিলিট করবেন?")},
+            text={Text("এই লেনদেনটি মুছে দিয়ে দোকানের বর্তমান বাকি আবার হিসাব করা হবে।")},
+            confirmButton={Button(onClick={onDeleteTransaction(tx);deleteTargetTransaction=null}){Text("ডিলিট")}},
+            dismissButton={TextButton(onClick={deleteTargetTransaction=null}){Text(strings.cancel)}})
     }
 
     purchaseTargetShop?.let { shop ->

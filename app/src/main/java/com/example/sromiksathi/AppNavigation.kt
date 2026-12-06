@@ -960,7 +960,10 @@ private fun AuthenticatedAppScaffold(currentUserId: String, databaseId: String) 
                                 },
                                 onRecordPayment = { shop, dt, paid, notes ->
                                     requireGoogleAuth { viewModel.recordShopPayment(shop, dt, paid, notes) }
-                                }
+                                },
+                                onUpdateShop = { shop, n, k, ph, a -> requireGoogleAuth { viewModel.updateShop(shop, n, k, ph, a) } },
+                                onDeleteShop = { id -> requireGoogleAuth { viewModel.deleteShop(id) } },
+                                onDeleteTransaction = { tx -> requireGoogleAuth { viewModel.deleteShopTransaction(tx) } }
                             )
                         }
 
